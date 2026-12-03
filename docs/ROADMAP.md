@@ -171,6 +171,7 @@ here implies that any proposal will be accepted.
 | AIPerf | Re-validate the point chosen by the adaptive search on fresh, independent samples; the documentation recommends repeated runs per point but describes no hold-out confirmation | TITAN's confirmation phase (interleaved arms, fresh workload sample, pre-declared verdict) | open a discussion with the protocol and its v0.1.0 outcome, including the failed replication |
 | AIPerf | Resume an interrupted adaptive search: `search_history.json` is rewritten after each iteration, but resuming from it is not documented | TITAN's deterministic replay of `(seed, observation history)` into a fresh study | ask whether resume is wanted; offer a design note |
 | AIPerf | Per-point uncertainty: the planner models a single homoscedastic noise term, and heteroscedastic modelling is listed as deferred | P3 above (not yet implemented in TITAN) | contribute only after TITAN has a tested implementation |
+| AIPerf (documentation) | Name the percentile method: the documentation says scalar percentiles come from an exact NumPy computation (list metrics from a t-digest sketch when the optional extra is installed) but not which interpolation, which matters at small sample sizes | TITAN's AIPerf cross-check: on the same 48 requests, linear interpolation reproduces AIPerf's p50, p95 and p99 TTFT exactly, while nearest-rank values differ (p99 1,542.5 ms versus 1,381.6 ms) ([§ E3](evidence.md)) | a small documentation pull request; a suitable first contribution |
 | AIPerf | Server-side settings in the adaptive search: its search dimensions are paths into the client-side benchmark configuration, and no hook to restart or reconfigure the server between trials is documented | TITAN's task-owned server lifecycle (launch, readiness, effective-configuration read-back, stop, crash reconciliation) | build the P5 wrapper first; then propose a hook, with the wrapper as the worked example |
 | [AISimulate](https://pypi.org/project/aisimulate/) / [AIConfigurator](https://github.com/ai-dynamo/aiconfigurator) (Apache-2.0) | Predicted-versus-measured validation for supported model/GPU/backend combinations; AIConfigurator is in a maintenance-only transition toward AISimulate | R1 above; requires P2's GPU measurements first | none until TITAN has measured GPU data |
 
@@ -181,8 +182,9 @@ offer failure-censored tails and sample sizes matched to the percentile, with th
 characteristic as evidence.
 
 Sources (retrieved 2026-12-03): AIPerf
-[adaptive-search reference](https://docs.nvidia.com/aiperf/latest/sweeping-adaptive-search/bayesian-optimization)
-and [export schema](https://docs.nvidia.com/aiperf/latest/reference/json-export-schema);
+[adaptive-search reference](https://docs.nvidia.com/aiperf/latest/sweeping-adaptive-search/bayesian-optimization),
+[export schema](https://docs.nvidia.com/aiperf/latest/reference/json-export-schema)
+and [list-metric aggregation](https://docs.nvidia.com/aiperf/latest/reference/list-metric-aggregation);
 [AIConfigurator repository](https://github.com/ai-dynamo/aiconfigurator);
 [AISimulate on PyPI](https://pypi.org/project/aisimulate/);
 [Dynamo profiler overview](https://docs.nvidia.com/dynamo/latest/knowledge-base/modular-components/profiler/overview).
