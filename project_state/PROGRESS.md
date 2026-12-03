@@ -98,3 +98,8 @@
     session's git proxy refuses tag pushes); assets re-checked from anonymous downloads
     (docs/release/GITHUB_RELEASE_CHECKLIST.md § 6); repository topics and social preview image set;
     pinned on the owner's profile. CI still has not run on GitHub.
+22. **Post-release review and fixes** (2026-12-03): v0.1.0 made the full (latest) release after a
+    blocker check; a cold review by a separate agent from a GPU-inference engineer's perspective
+    (docs/release/PRINCIPAL_ENGINEER_REVIEW.md) demonstrated two process-cleanup defects (fixed, with
+    tests) and methodological weaknesses (documented; docs/ROADMAP.md). `main` is 0.2.0.dev0 and
+    verifies all 677 published studies. CI still blocked by the hosting account.

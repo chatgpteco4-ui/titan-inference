@@ -42,7 +42,7 @@ that documents pre-declarations D14, D16 and D17).
 
 ## 4. Configure the GitHub repository (owner)
 
-- [ ] Description and topics (drafts in [docs/portfolio.md](../portfolio.md)).
+- [ ] Description and topics (drafts in [dev-notes/portfolio.md](../../dev-notes/portfolio.md)).
 - [ ] Settings → Code security: enable **secret scanning**, **push protection**, **Dependabot
       alerts**; `.github/dependabot.yml` is already in the tree.
 - [ ] Branch protection on `main`: require the `ci` workflow; no force pushes.
@@ -62,7 +62,7 @@ that documents pre-declarations D14, D16 and D17).
 ## 6. Tag and release
 
 - [x] **Done (2026-12-03, 16:24 UTC).** Tag `v0.1.0` points to `48be9ef` (the head of `main` at
-      publication) and is published as a GitHub pre-release (alpha) with six assets: the source and
+      publication) and was published as a GitHub pre-release with six assets: the source and
       evidence archives, the wheel, the sdist, `SHA256SUMS` and the release notes. The build
       session's git proxy had refused the tag push (HTTP 403), so, with the owner's explicit
       authorisation, the tag and release were created in the owner's signed-in GitHub web session;
@@ -73,6 +73,11 @@ that documents pre-declarations D14, D16 and D17).
       independent recomputation (36 values, zero difference) pass on the unpacked archives. The
       release notes say that the release rests on the local verification (engineering audit
       § 10.3), not on a green CI run.
+- [x] **Converted to a full release (2026-12-03, 18:23 UTC)** with the owner's authorisation, after a
+      blocker check (dependency audit, secret scanning, licences, evidence contents; recorded in
+      the publication report): it is now GitHub's *Latest* release, titled *titan-inference v0.1.0 —
+      early-stage research prototype*. The tag, the commit and the six assets are unchanged (GitHub's
+      per-asset digests were re-checked after the edit).
 
 ## 7. PyPI (separate decision; not done)
 

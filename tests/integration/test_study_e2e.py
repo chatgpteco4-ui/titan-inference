@@ -53,6 +53,18 @@ def test_report_regenerates_identically_and_verify_passes(demo_run, capsys):
     assert code == 0 and insp["trials"][0]["source"] == "baseline"
 
 
+def test_a_newer_titan_still_verifies_a_report_written_by_an_older_one(demo_run, monkeypatch):
+    """The writing tool's version is metadata, not evidence: bumping the version must not make every
+    published study (v0.1.0's evidence included) fail ``report_consistency``."""
+    import titan_inference.reporting as reporting
+
+    monkeypatch.setattr(reporting, "__version__", "99.0.0")
+    res = verify_study(demo_run)
+    check = next(c for c in res["checks"] if c["name"] == "report_consistency")
+    assert res["ok"] and check["status"] == "pass"
+    assert "checked by TITAN 99.0.0" in check["details"][0]
+
+
 def tampered(src: Path, tmp: Path, name: str) -> Path:
     dst = tmp / name
     shutil.copytree(src, dst)

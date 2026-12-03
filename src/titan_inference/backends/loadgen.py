@@ -2,7 +2,9 @@
 
 Timing contract (see docs/methodology.md):
 * the cohort origin ``t0`` is a ``time.perf_counter()`` reading taken when the cohort starts;
-* ``issued`` is taken immediately before the request is written to the socket;
+* ``issued`` is taken just before the connection is opened, so TTFT and end-to-end latency
+  include the (loopback) TCP connect; latencies are measured from ``issued``, not from the
+  scheduled time, and scheduling lag is reported separately;
 * a *content chunk* is an SSE event whose first choice carries non-empty text;
   ``first``/``last`` content times are the arrival times of the first/last content chunk;
 * ``completed`` is when ``[DONE]`` (or end of stream) is read;
@@ -241,7 +243,16 @@ def run_cohort(
             th.start()
             threads.append(th)
     for th in threads:
-        th.join(timeout=request_timeout_s + 30)
+        # Interruptible: on cancellation stop waiting for in-flight requests at once, so that the
+        # caller can stop the server (which ends those requests) instead of draining them first.
+        deadline = time.perf_counter() + request_timeout_s + 30
+        while th.is_alive() and not cancel_event.is_set():
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0:
+                break
+            th.join(timeout=min(0.1, remaining))
+        if cancel_event.is_set():
+            break
     duration = time.perf_counter() - t0
     records = []
     for req in requests:

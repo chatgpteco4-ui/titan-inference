@@ -6,6 +6,7 @@ name: ci
 
 on:
   push:
+    branches: [main]   # pull requests run through pull_request; this avoids duplicate runs (audit m-7)
   pull_request:
 
 permissions:
@@ -79,6 +80,9 @@ jobs:
           code=$?
           set -e
           test "$code" -eq 130
+          # Exit code 130 alone cannot tell a checkpointed interrupt from an unhandled SIGINT death:
+          # check the session record as well (audit m-7).
+          python -I -c "import sqlite3,sys; r=sqlite3.connect('runs/s1/study.sqlite').execute('SELECT end_reason FROM sessions WHERE seq=1').fetchone(); sys.exit(0 if r and r[0]=='interrupted_by_user' else 1)"
           titan resume --run runs/s1
           titan verify --run runs/s1
       - name: Requesting TPE without Optuna fails loudly (exit 5)

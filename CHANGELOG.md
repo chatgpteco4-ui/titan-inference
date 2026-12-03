@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased (main, version 0.2.0.dev0)
+
+After the v0.1.0 release, a cold technical review by a separate AI agent instance, written from a
+GPU-inference engineer's perspective ([review and dispositions](docs/release/PRINCIPAL_ENGINEER_REVIEW.md)).
+The `v0.1.0` tag, its commit and its release assets are unchanged.
+
+- **Fixed — an interrupted session could leave its server running.** Cancellation joined in-flight
+  request threads (up to the request timeout + 30 s) before stopping the server, while the
+  interrupted main thread waited only 20 s; with slow requests one SIGTERM left the server running
+  until the next `resume`. Cancellation now abandons in-flight requests, stops the server first,
+  and the main thread waits long enough to cover a full stop. Regression test with requests that
+  stay in flight for minutes.
+- **Fixed — worker processes could outlive their server.** Stopping a server waited only for the
+  process-group leader; a worker that ignored SIGTERM (as a multi-process engine's worker can)
+  survived. The whole group is now stopped (SIGKILL for survivors, recorded as
+  `group_members_killed`), the leader is not reaped until the group is gone, worker processes are
+  registered by `(pid, start_ticks)` at readiness so that `resume` can stop them after a crash, and
+  a recorded worker is signalled directly, including the final SIGKILL.
+- **Fixed — vLLM read-back against current vLLM logs.** vLLM now logs `max_num_seqs` only in its
+  `non-default args: {...}` line; TITAN parses it (checked against vLLM's source, not a GPU run),
+  records where each value came from (`observed_from`), and the test double prints the current
+  format instead of an invented one.
+- **Fixed — provenance:** `TITAN_SKIP_GPU_CHECK` (which let a run without a verified GPU be labelled
+  `measured_local_gpu`) is refused outside the test suite, and the GPU check performed is recorded.
+- **Fixed — CPU affinity** is applied to the started server's threads instead of in a `preexec_fn`,
+  which can deadlock while TITAN runs threads.
+- **Fixed — `verify` across versions:** the report-consistency check compared the version of TITAN
+  that wrote a report, so any version bump would have failed every older study; that field is now
+  treated as metadata. `main` is versioned `0.2.0.dev0` (single source: `titan_inference.__version__`)
+  and verifies all 677 published v0.1.0 studies with 0 failures.
+- **Tests:** signal tests wait for a running attempt instead of a fixed sleep; CI asserts the
+  session's `end_reason` after an interrupt, and pushes run CI only on `main`.
+- **Docs:** status stated as an early-stage research prototype with a non-affiliation note; CI marked
+  blocked, not passed; operating characteristics of the feasibility rules; realised-rate quantiles
+  for the replication samples; prior art that the first version omitted (vLLM `auto_tune.sh`, Triton
+  Model Analyzer, SCOOT, AIPerf's SLA planners) and an honest novelty statement; limitations found
+  by the review; a roadmap toward v0.2.0 with an upstream-contribution plan; private vulnerability
+  reporting enabled; portfolio and interview notes moved to `dev-notes/`; packaging metadata (URLs,
+  classifiers, `mypy` in `dev`).
+
 ## 0.1.0 — 2026-12-03 (first public release; alpha research software)
 
 ### Publication round (2026-12-03)

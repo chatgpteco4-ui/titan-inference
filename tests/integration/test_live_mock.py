@@ -460,6 +460,45 @@ def test_vllm_launcher_against_fake_cli(project, demo_doc):
     assert "did not apply the requested configuration" in msg  # silently ignored flags are caught
     r3 = run_cli(["benchmark", "--config", "configs/vllm.yaml", "--output", "runs/v3"], project)
     assert r3.returncode == 5 and "NVIDIA GPU" in r3.stderr  # no GPU: refuse, never pretend
+    # Outside the test suite the bypass is refused: it would label an unverified run measured_local_gpu.
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTEST_CURRENT_TEST", "TITAN_FAULT_INJECT")}
+    r4 = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "titan_inference.cli",
+            "benchmark",
+            "--config",
+            "configs/vllm.yaml",
+            "--output",
+            "runs/v4",
+        ],
+        cwd=project,
+        env={**env, "TITAN_SKIP_GPU_CHECK": "1"},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert r4.returncode == 5 and "reserved for TITAN's own test suite" in r4.stderr
+    assert (
+        json.loads(next(iter((project / "runs" / "v").glob("attempts/*/outcome.json"))).read_text())["outcome"][
+            "environment"
+        ]["hardware"]["gpu_check"]
+        == "skipped (test suite)"
+    )
+
+
+def test_vllm_non_default_args_line_is_parsed_as_current_vllm_writes_it():
+    """Format from vllm/entrypoints/common/startup.py: ``logger.info("non-default args: %s", dict)``."""
+    from titan_inference.backends.live import _vllm_non_default_args
+
+    log = (
+        "INFO 12-03 10:00:00 [utils.py:300] some other line max_num_seqs?\n"
+        "INFO 12-03 10:00:01 [startup.py:96] non-default args: {'model_tag': 'm', 'api_key': '***', "
+        "'max_num_seqs': 64, 'max_num_batched_tokens': 4096, 'enable_chunked_prefill': True}\n"
+    )
+    assert _vllm_non_default_args(log) == {"max_num_seqs": 64, "max_num_batched_tokens": 4096}
+    assert _vllm_non_default_args("no such line") == {}
 
 
 # ------------------------------------------------------------------ AIPerf parser (real 0.14.0 exports)
@@ -530,3 +569,65 @@ def test_aiperf_command_is_an_argument_array(tmp_path):
     assert cmd[:2] == ["aiperf", "profile"] and "--fixed-schedule" in cmd
     assert cmd[cmd.index("--random-seed") + 1] == str(2**40 % 2**32)
     assert cmd[cmd.index("--goodput") + 1] == "time_to_first_token:500"
+
+
+def test_sigterm_with_slow_in_flight_requests_stops_the_server_before_exit(project, demo_doc):
+    """Audit M-1: TITAN used to join in-flight request threads (up to the request timeout + 30 s) before
+    stopping its server, while the interrupted main thread waited only 20 s — so one SIGTERM could leave
+    the server running. Cancellation now abandons in-flight requests and stops the server first."""
+    from titan_inference.procs import identity_status
+
+    doc = llama_doc(demo_doc, project)
+    doc["backend"]["quality_check"] = {"enabled": False}
+    doc["timeouts"] = {"startup_seconds": 30, "request_seconds": 90, "trial_seconds": 100}
+    write_config(project / "configs" / "llama.yaml", doc)
+    slow = {**os.environ, "FAKE_TOKEN_MS": "6000"}  # every request stays in flight for far longer than 20 s
+    p = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "titan_inference.cli",
+            "optimize",
+            "--config",
+            "configs/llama.yaml",
+            "--output",
+            "runs/s",
+            "--no-report",
+        ],
+        cwd=project,
+        env=slow,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    db = project / "runs" / "s" / "study.sqlite"
+    pid = ticks = None
+    try:
+        deadline = time.monotonic() + 60
+        while pid is None and time.monotonic() < deadline and p.poll() is None:
+            time.sleep(0.1)
+            if db.exists():
+                with sqlite3.connect(db) as con:
+                    row = con.execute(
+                        "SELECT pid, start_ticks FROM processes WHERE attempt_id IS NOT NULL AND status='running' "
+                        "AND purpose='llama-server'"
+                    ).fetchone()
+                if row:
+                    pid, ticks = row
+        assert pid, f"attempt server never registered (TITAN exit code {p.poll()})"
+        time.sleep(3.0)  # warm-up requests are now in flight
+        t0 = time.monotonic()
+        p.send_signal(signal.SIGTERM)
+        _, err = p.communicate(timeout=120)
+        elapsed = time.monotonic() - t0
+        assert p.returncode == 130, err
+        assert identity_status(pid, ticks) != "alive_same", f"server outlived TITAN ({elapsed:.1f} s after SIGTERM)"
+        with sqlite3.connect(db) as con:
+            (status,) = con.execute(
+                "SELECT status FROM processes WHERE pid=? AND start_ticks=?", (pid, ticks)
+            ).fetchone()
+        assert status == "terminated"
+    finally:
+        if p.poll() is None:
+            p.kill()
+        if pid and identity_status(pid, ticks) == "alive_same":
+            os.kill(pid, signal.SIGKILL)

@@ -309,12 +309,21 @@ pinning, SLOs, constraints and quality check as G1; four new samples of the G1 w
 average 0.15–0.95). Rule: replicated if, on at least 3 of 4 samples, 8 × 128 is feasible and 1 × 512
 is infeasible.
 
-| Seed | Realised rate | 8 × 128: goodput · attainment · p95 TTFT | 1 × 512: goodput · attainment · p95 TTFT | Rule met |
+| Seed | Realised rate (quantile under Poisson, λ = 1) | 8 × 128: goodput · attainment · p95 TTFT | 1 × 512: goodput · attainment · p95 TTFT | Rule met |
 |---|---|---|---|---|
-| 3102 | 1.559 req/s | 1.370 · 0.896 · 2342 ms — infeasible | 0.157 · 0.146 · 16 400 ms — infeasible | no |
-| 3103 | 1.135 req/s | 1.109 · 1.000 · 1131 ms — feasible | 0.273 · 0.292 · 8633 ms — infeasible | yes |
-| 3104 | 0.952 req/s | 0.891 · 0.958 · 1718 ms — feasible | 0.678 · 0.771 · 4898 ms — infeasible | yes |
-| 3105 | 0.649 req/s | 0.659 · 1.000 · 817 ms — feasible | 0.632 · 0.958 · 1809 ms — feasible | no |
+| 3102 | 1.559 req/s (P(rate ≥ obs) = 0.003) | 1.370 · 0.896 · 2342 ms — infeasible | 0.157 · 0.146 · 16 400 ms — infeasible | no |
+| 3103 | 1.135 req/s (0.21) | 1.109 · 1.000 · 1131 ms — feasible | 0.273 · 0.292 · 8633 ms — infeasible | yes |
+| 3104 | 0.952 req/s (0.65) | 0.891 · 0.958 · 1718 ms — feasible | 0.678 · 0.771 · 4898 ms — infeasible | yes |
+| 3105 | 0.649 req/s (P(rate ≤ obs) = 0.0006) | 0.659 · 1.000 · 817 ms — feasible | 0.632 · 0.958 · 1809 ms — feasible | no |
+
+*Added after publication (principal-engineer review, M-4).* The realised rate of a 48-request
+Poisson sample is 47 / span, with span ~ Gamma(47, λ); its central 95 % range at λ = 1 is
+0.766–1.361 req/s, and TITAN's generator matches that distribution (4,000 seeds of the G1 workload:
+central 95 % range 0.763–1.364 req/s, Kolmogorov–Smirnov p ≈ 0.2 against Gamma(47, 1); the
+review found the same with p = 0.28). Two of the four pre-declared samples are extreme draws — 3102 (upper 0.3 %) and 3105
+(lower 0.06 %) — and the original G1 search sample sits at the upper 6 % (1.274 req/s). The
+"not replicated" verdict was therefore decided by tail draws of a nuisance variable the design left
+free; a v0.2 design fixes the span (or shares arrival times across arms) instead.
 
 **Verdict: not replicated (2 of 4).** Descriptively, 8 × 128 had the higher goodput and attainment
 on every sample (goodput ratio 1.04–8.7), so its advantage over a single slot at this kind of load

@@ -4,21 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "titan-inference"
-version = "0.1.0"
-description = "Auditable, budget-aware configuration search for LLM inference serving, with a measured workload-transfer warm start."
+dynamic = ["version"]
+description = "Early-stage research prototype: auditable, budget-aware configuration search for LLM inference servers."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Muhammad" }]
-keywords = ["llm-inference", "benchmarking", "bayesian-optimization", "goodput", "reproducibility"]
+keywords = ["llm-inference", "llm-serving", "benchmarking", "goodput", "slo", "autotuning", "reproducibility"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Science/Research",
   "Intended Audience :: Developers",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Topic :: System :: Benchmark",
+  "Typing :: Typed",
 ]
 # The core stays deliberately small: the synthetic demo, state store, metrics,
 # random search, reports and verification need only these two packages.
@@ -32,7 +38,14 @@ dependencies = [
 tpe = ["optuna>=5.0,<6"]
 # AIPerf load generation/measurement adapter (heavy; AIPerf 0.14.0 requires Python >=3.11,<3.14).
 aiperf = ["aiperf==0.14.0"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=2.4.1", "types-PyYAML>=6.0"]
+
+[project.urls]
+Homepage = "https://github.com/chatgpteco4-ui/titan-inference"
+Repository = "https://github.com/chatgpteco4-ui/titan-inference"
+Issues = "https://github.com/chatgpteco4-ui/titan-inference/issues"
+Changelog = "https://github.com/chatgpteco4-ui/titan-inference/blob/main/CHANGELOG.md"
+Roadmap = "https://github.com/chatgpteco4-ui/titan-inference/blob/main/docs/ROADMAP.md"
 
 [project.scripts]
 titan = "titan_inference.cli:main"
@@ -41,6 +54,9 @@ titan-inference = "titan_inference.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "titan_inference.__version__" }
 
 [tool.setuptools.package-data]
 titan_inference = ["py.typed", "data/*.yaml"]

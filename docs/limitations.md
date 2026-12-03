@@ -36,7 +36,13 @@
 * **Workload samples are small** (18–48 requests). The realised arrival rate of a Poisson sample
   varies enough between samples to flip feasibility verdicts (E6: rag-long; E7: the G1 replication).
   Results are verdicts about the measured samples; longer cohorts or rate-controlled arrivals would
-  tighten them.
+  tighten them. Tail estimates are correspondingly coarse: in a 48-request attempt the
+  failure-censored p95 TTFT is the 46th of 48 order statistics (nearest rank), and even the sample
+  maximum exceeds the true p95 only with probability 1 − 0.95⁴⁸ ≈ 0.915, so no distribution-free
+  95 % upper confidence bound on p95 exists inside such a sample. At least 59 requests are needed
+  before the maximum is such a bound for p95, and 299 for p99. If a configuration's true p95 sits
+  exactly at the limit, its 48-request estimate falls below the limit with probability ≈ 0.57, so
+  verdicts near the limit are close to a coin flip — consistent with the failed G1 replication (E7).
 * **Run-to-run variance is large for overloaded configurations**: up to 2.7× between two runs of
   the same protocol, while feasible configurations reproduced within 6 % and feasibility verdicts
   reproduced (evidence.md § E2). Single-run comparisons between infeasible configurations are
@@ -98,3 +104,35 @@
   cannot meet a p95 constraint at all, by design.
 * The transfer study's empirical reference is the best feasible value *in the grid*; regret is
   relative to it, not to a global optimum.
+
+## Added after the principal-engineer review of v0.1.0 (2026-12-03)
+
+A separate AI agent reviewed v0.1.0 from a GPU-inference engineer's perspective
+([review and dispositions](release/PRINCIPAL_ENGINEER_REVIEW.md)). Limitations it found that are
+not fixed in code yet:
+
+* **Cohorts never reach steady state.** For overloaded configurations TTFT rises through the whole
+  cohort (G1 1 × 512: Spearman ρ = +0.88 between TTFT and issue order; median 1.95 s for the first
+  16 requests, 6.35 s for the last 16), so their p95 depends on cohort length rather than on the
+  configuration. Warm-up is three sequential requests at concurrency 1 for every configuration, so
+  batched code paths are not warmed. Feasible configurations show no trend (ρ ≈ +0.05).
+* **TPOT is conditional on success**, while the TTFT and end-to-end constraints are failure-censored:
+  failed or timed-out multi-token requests do not enter the TPOT tail.
+* **Pre-declaration times cannot be checked publicly**: decisions D14–D17 were written before
+  measuring, but the public history starts at the squashed release commit.
+* **The quality gate** (greedy exact match on 4 × 16 tokens against a single-slot reference) is
+  adequate for llama.cpp on CPU; on GPUs batch-variant kernels legitimately change greedy
+  continuations, so it would be flaky or too loose there.
+* **No GPU telemetry**: only the GPU name, memory size and driver are recorded; no clocks, power,
+  throttling, memory samples or engine `/metrics`, and no idle-GPU check before an attempt.
+* **vLLM read-back is weaker than llama.cpp's**: current vLLM logs `max_num_seqs` only in its
+  "non-default args" line, i.e. as parsed, not as applied; TITAN records which source each value
+  came from (`observed_from`). Checked against vLLM's source, not against a GPU run.
+* **Minor engineering gaps**: the loopback port is chosen by binding port 0 and released before the
+  server binds it (a narrow race); one SQLite connection is shared across threads with locked
+  writes but unlocked reads; `mypy --strict` reports 8 errors.
+
+Fixed after the review (CHANGELOG, *Unreleased*): servers that outlived an interrupted session when
+requests were in flight; worker processes that outlived their server's process group leader; the
+GPU-check bypass that could label an unverified run `measured_local_gpu`; affinity set in a
+`preexec_fn` while threads run; a version bump making `verify` fail on older studies' reports.

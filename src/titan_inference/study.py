@@ -80,6 +80,8 @@ EFFECTIVE_CONFIG = "effective_config.json"
 WORKLOAD_DIR = "workloads"
 ATTEMPT_DIR = "attempts"
 FAULT_ENV = "TITAN_FAULT_INJECT"
+# How long an interrupted session waits for the backend to stop the server it owns (see _evaluate).
+_INTERRUPT_STOP_WAIT_S = 40.0
 
 
 class StudyInterrupted(Exception):
@@ -597,9 +599,11 @@ class Study:
                 ctx.cancel_event.set()
                 done.wait(timeout=10.0)
         except KeyboardInterrupt:
-            # Give the backend a bounded chance to stop the processes it owns before we exit.
+            # Give the backend a bounded chance to stop the processes it owns before we exit. The bound
+            # covers a server stop (15 s SIGTERM grace, then SIGKILL and reaping); in-flight requests
+            # are abandoned on cancellation, not drained. Whatever still runs is stopped by `resume`.
             ctx.cancel_event.set()
-            done.wait(timeout=20.0)
+            done.wait(timeout=_INTERRUPT_STOP_WAIT_S)
             raise
         if not finished:
             msg = f"trial timeout: attempt exceeded timeouts.trial_seconds={self.cfg.timeouts.trial_seconds}"

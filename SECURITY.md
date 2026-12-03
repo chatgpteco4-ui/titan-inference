@@ -4,15 +4,16 @@
 
 | Version | Supported |
 |---|---|
-| 0.1.x | yes (release candidate; unpublished) |
+| 0.1.x | yes — early-stage research prototype; fixes land on `main` and in the next patch release |
 
 ## Reporting a vulnerability
 
 Please do **not** open a public issue for a security problem. Use GitHub's private vulnerability
-reporting ("Report a vulnerability" on the repository's Security tab) once the repository is
-public, or contact the maintainer privately. Include the affected version or commit, a minimal
-reproduction, and the impact you observed. You should receive an acknowledgement within a few
-days; fixes are released as patch versions with a changelog entry.
+reporting: **Report a vulnerability** on the repository's
+[Security tab](https://github.com/chatgpteco4-ui/titan-inference/security/advisories/new) (enabled
+for this repository). Include the affected version or commit, a minimal reproduction, and the
+impact you observed. You should receive an acknowledgement within a few days; fixes are released as
+patch versions with a changelog entry.
 
 ## Scope and threat model
 

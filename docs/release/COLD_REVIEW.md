@@ -259,7 +259,7 @@ Disclosure is unusually candid: no GPU, no native baseline, similarity not suppo
 
 ### 10. Would it withstand a technical interview with a senior inference engineer? **2 / 5**
 
-The engineering questions (crash safety, charge point, PID reuse, exactly-once commits, resume determinism) have strong answers in the code and in `TECHNICAL_INTERVIEW_GUIDE.md`. The three hardest questions do not.
+The engineering questions (crash safety, charge point, PID reuse, exactly-once commits, resume determinism) have strong answers in the code and in `TECHNICAL_INTERVIEW_GUIDE.md` (now in `dev-notes/`). The three hardest questions do not.
 
 **Q1. "At a fixed offered load, isn't goodput just the arrival rate for every feasible configuration? Your winner beat 4×512 by 0.3 % and has 51 % worse TPOT than 4×128. What does the optimizer optimise?"**
 The repository gives only an acknowledgement: "choice … carries no information" (VERIFIED §1). It has no design answer: no capacity objective and no tie-break. **Weak.**

@@ -35,8 +35,12 @@ concurrency is not a search variable in v0.1 (that would be capacity characteris
 ## 3. Per-request records (`records.py`, `backends/loadgen.py`)
 
 Times are seconds relative to the cohort origin `t0` (a monotonic clock reading at cohort
-start). The **request-origin event is the issue time** (immediately before the request is
-written to the socket). Status is one of `succeeded`, `failed`, `timeout`, `not_issued`,
+start). The **request-origin event is the issue time**, taken just before the connection is
+opened, so latencies include the loopback TCP connect (corrected after publication; the earlier
+text said "immediately before the request is written to the socket"). Latencies are measured from
+the issue time, not the scheduled time; scheduling lag is reported separately and only warns, so
+a client that falls behind would understate queueing (immaterial in the published evidence:
+maximum lag 4.45 ms against a 50 ms threshold). Status is one of `succeeded`, `failed`, `timeout`, `not_issued`,
 `cancelled`. A *content chunk* is a streamed event whose first choice carries non-empty text.
 `token_timestamps` is true only when the number of content chunks equals the server-reported
 completion tokens — then, and only then, inter-chunk gaps are token-level ITL.
@@ -104,6 +108,28 @@ fresh server for live backends). Declared rules:
   definition, so they must not be allowed to improve a verdict.
 * **Eligibility for selection:** complete, feasible, measured with the backend's declared
   origin, never `predicted`, and no repetition with a failed quality check.
+
+### Operating characteristic of the feasibility rules (added after publication)
+
+How often a rule declares a configuration "OK" when each request independently exceeds the limit
+(or misses its SLO) with probability *p* — binomial, which is optimistic because requests queued in
+the same cohort are correlated. Computed for this page and matched to the principal-engineer review
+(both from the binomial distribution; no measurement involved).
+
+| Rule (one repetition) | n | allowed | p = 1 % | 2 % | 5 % | 8 % | 10 % | 15 % | 20 % |
+|---|---|---|---|---|---|---|---|---|---|
+| nearest-rank p95 ≤ limit | 20 | 1 exceedance | 0.98 | 0.94 | 0.74 | 0.52 | 0.39 | 0.18 | 0.07 |
+| nearest-rank p95 ≤ limit | 48 | 2 | 0.99 | 0.93 | **0.57** | 0.25 | **0.13** | 0.02 | 0.00 |
+| nearest-rank p95 ≤ limit | 96 | 4 | 1.00 | 0.96 | 0.47 | 0.11 | 0.03 | 0.00 | 0.00 |
+| attainment ≥ 0.90 | 20 | 2 misses | 1.00 | 0.99 | 0.92 | 0.79 | 0.68 | 0.40 | 0.21 |
+| attainment ≥ 0.90 | 48 | 4 | 1.00 | 1.00 | 0.91 | 0.66 | **0.47** | 0.13 | 0.02 |
+| attainment ≥ 0.90 | 96 | 9 | 1.00 | 1.00 | 0.98 | 0.76 | 0.50 | 0.07 | 0.00 |
+
+Read: with the 48-request cohorts of the CPU study, a configuration whose true p95 sits exactly at
+the limit (p = 5 %) is declared OK 57 % of the time, and one that misses its SLO for 10 % of
+requests passes the 0.90 attainment floor 47 % of the time. These verdicts are two-valued today;
+three-valued verdicts (feasible / infeasible / inconclusive) from exact binomial bounds, with
+sequential sampling sized to the percentile, are planned ([ROADMAP](ROADMAP.md) P1 and P3).
 
 ## 6. Budgets (`budgets.py`, `storage.py`)
 

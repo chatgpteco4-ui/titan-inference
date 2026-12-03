@@ -55,6 +55,12 @@ def _close(a: Any, b: Any, path: str = "$", out: list[str] | None = None, rel: f
     return out
 
 
+def _without_tool_version(data: Any) -> Any:
+    if not isinstance(data, dict):
+        return data
+    return {k: v for k, v in data.items() if k != "titan_version_at_generation"}
+
+
 def _col(row: Any, name: str) -> Any:
     """A column of a sqlite3.Row, or None for state files written before the column existed."""
     return row[name] if name in row.keys() else None
@@ -464,14 +470,25 @@ def _run_checks(store: StudyStore, run_dir: Path, checks: list[Check], check_rep
             )
         else:
             current = build_report_data(run_dir)
-            diffs = _close(saved, current)
+            # Which TITAN version wrote the report is metadata, not evidence: a newer TITAN must still be
+            # able to verify a study published by an older one (the published v0.1.0 evidence included).
+            written_by = (saved or {}).get("titan_version_at_generation")
+            diffs = _close(_without_tool_version(saved), _without_tool_version(current))
+            same_tool = written_by == current.get("titan_version_at_generation")
             checks.append(
                 Check(
                     "report_consistency",
                     "fail" if diffs else "pass",
                     [f"report differs from saved artifacts (regenerate with `titan report`): {diffs[:3]}"]
                     if diffs
-                    else ["report_data.json equals a fresh rebuild from artifacts"],
+                    else [
+                        "report_data.json equals a fresh rebuild from artifacts"
+                        + (
+                            ""
+                            if same_tool
+                            else f" (written by TITAN {written_by}; checked by TITAN {current.get('titan_version_at_generation')})"
+                        )
+                    ],
                 )
             )
     elif check_report:

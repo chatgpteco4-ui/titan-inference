@@ -88,6 +88,21 @@ def test_crash_and_resume_preserves_evidence_and_budget(project, reference, poin
         assert trial_sequence(run) == trial_sequence(reference)
 
 
+def wait_for_running_attempt(db: Path, timeout: float = 60) -> None:
+    """Block until the study database shows an attempt in the ``running`` state."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if db.exists():
+            try:
+                with sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=1) as con:
+                    if con.execute("SELECT COUNT(*) FROM attempts WHERE status='running'").fetchone()[0]:
+                        return
+            except sqlite3.OperationalError:
+                pass  # schema not created yet, or the writer holds the lock
+        time.sleep(0.02)
+    raise TimeoutError(f"no running attempt in {db}")
+
+
 def slow_config(project, demo_doc, seconds: float = 0.25) -> str:
     demo_doc["backend"]["simulated_wall_seconds_per_attempt"] = seconds
     write_config(project / "configs" / "slow.yaml", demo_doc)
@@ -145,7 +160,7 @@ def test_sigkill_resume_bounds_active_time_by_heartbeat(project, demo_doc):
     ],
 )
 def test_interrupt_signals_checkpoint_and_exit_130(project, demo_doc, sig, reason, who):
-    cfg = slow_config(project, demo_doc)
+    cfg = slow_config(project, demo_doc, seconds=1.0)
     p = subprocess.Popen(
         [
             sys.executable,
@@ -162,8 +177,12 @@ def test_interrupt_signals_checkpoint_and_exit_130(project, demo_doc, sig, reaso
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
-    wait_for(project / "runs" / "int" / "heartbeat.json")
-    time.sleep(1.2)
+    # Signal only once an attempt is running (a fixed sleep failed on slow runs: audit m-6), and a
+    # little later, so that the signal lands inside the 1-second simulated attempt rather than in
+    # the millisecond between marking it running and starting its worker (that window is valid
+    # too, but the attempt is then reconciled by `resume` instead of being recorded as interrupted).
+    wait_for_running_attempt(project / "runs" / "int" / "study.sqlite")
+    time.sleep(0.3)
     p.send_signal(sig)
     _, err = p.communicate(timeout=30)
     assert p.returncode == 130, err

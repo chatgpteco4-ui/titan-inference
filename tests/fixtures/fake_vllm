@@ -29,8 +29,13 @@ p.add_argument("--enable-chunked-prefill", action=argparse.BooleanOptionalAction
 p.add_argument("--enable-prefix-caching", action=argparse.BooleanOptionalAction)
 a = p.parse_args()
 applied = a.max_num_seqs if os.environ.get("FAKE_VLLM_IGNORE_SEQS") != "1" else 7
-print(f"Initializing engine with config: model={a.model}, max_num_seqs={applied}, "
-      f"max_num_batched_tokens={a.max_num_batched_tokens}", flush=True)
+# Current vLLM (vllm/entrypoints/common/startup.py) logs the parsed non-default arguments as a dict repr;
+# its engine-config line no longer contains max_num_seqs. FAKE_VLLM_IGNORE_SEQS imitates a wrapper that
+# rewrites the flag, so the server reports a value other than the one requested.
+non_default = {"model": a.model, "host": a.host, "port": a.port, "max_num_seqs": applied}
+if a.max_num_batched_tokens != 8192:
+    non_default["max_num_batched_tokens"] = a.max_num_batched_tokens
+print(f"INFO 12-03 10:00:00 [startup.py:96] non-default args: {non_default!r}", flush=True)
 from mock_openai import serve  # noqa: E402
 
 serve(a.port, min(applied, 8), a.max_model_len)

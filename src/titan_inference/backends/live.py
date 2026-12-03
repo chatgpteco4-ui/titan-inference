@@ -71,6 +71,19 @@ def http_get_json(host: str, port: int, path: str, timeout: float = 2.0) -> tupl
         conn.close()
 
 
+def _vllm_non_default_args(log: str) -> dict[str, int]:
+    """Integer settings from vLLM's start-up line ``non-default args: {...}`` (a dict repr).
+
+    Checked against vLLM's source (``vllm/entrypoints/common/startup.py``), not against a GPU run.
+    The line lists only arguments that differ from vLLM's defaults, as parsed — not as applied.
+    """
+    lines = [ln for ln in log.splitlines() if "non-default args:" in ln]
+    if not lines:
+        return {}
+    tail = lines[-1].split("non-default args:", 1)[1]
+    return {k: int(v) for k, v in re.findall(r"'(max_num_seqs|max_num_batched_tokens)':\s*(\d+)", tail)}
+
+
 def _tail(path: Path, n: int = 2500) -> str:
     try:
         data = path.read_bytes()
@@ -91,6 +104,7 @@ class RunningServer:
     verified: bool | None = None
     unverifiable: list[str] = field(default_factory=list)
     log_path: Path | None = None
+    member_proc_ids: list[Any] = field(default_factory=list)
 
 
 class LaunchContext(Protocol):
@@ -128,9 +142,41 @@ class ServerLauncher(ABC):
             return {"stopped": False, "reason": "TITAN does not own this endpoint"}
         t0 = time.monotonic()
         code = srv.process.terminate(grace_seconds=15.0)
+        killed = list(srv.process.surviving_members)
         if ctx is not None and srv.proc_id is not None:
             ctx.update_process(srv.proc_id, "terminated", {"exit_code": code})
-        return {"stopped": True, "exit_code": code, "teardown_seconds": round(time.monotonic() - t0, 6)}
+        if ctx is not None:
+            for member_id in srv.member_proc_ids:
+                ctx.update_process(member_id, "terminated", {"group_stopped_with_leader": True})
+        out: dict[str, Any] = {
+            "stopped": True,
+            "exit_code": code,
+            "teardown_seconds": round(time.monotonic() - t0, 6),
+        }
+        if killed:
+            # Workers that outlived their leader's SIGTERM: they could have kept memory or a port.
+            out["group_members_killed"] = killed
+        return out
+
+    @staticmethod
+    def _register_members(proc: ManagedProcess, ctx: LaunchContext) -> list[Any]:
+        """Record the server's worker processes (its process group) by ``(pid, start_ticks)``, so that
+        ``resume`` can stop a worker that outlives its leader after a crash."""
+        ids = []
+        for pid, ticks in proc.group_snapshot():
+            ids.append(
+                ctx.register_process(
+                    {
+                        "attempt_id": ctx.attempt_id,
+                        "pid": pid,
+                        "start_ticks": ticks,
+                        "purpose": f"{proc.purpose}:group-member",
+                        "command_sha256": proc.command_sha256,
+                        "detail": {"leader_pid": proc.pid},
+                    }
+                )
+            )
+        return ids
 
     def environment(self) -> dict[str, Any]:
         return {"host": host_environment()}
@@ -287,6 +333,7 @@ class LlamaCppLauncher(ServerLauncher):
                 proc, "127.0.0.1", port, ctx.timeouts.startup_seconds, log_path, ctx.cancel_event
             )
             srv = RunningServer("127.0.0.1", port, self.cfg.model_alias, proc, proc_id, startup, log_path=log_path)
+            srv.member_proc_ids = self._register_members(proc, ctx)
             self._verify(srv, params)
             return srv
         except BaseException:
@@ -348,13 +395,23 @@ class VllmLauncher(ServerLauncher):
         self.cfg = cfg
         self.binary: str | None = None
         self.version: str | None = None
+        self.gpu_check: str | None = None
 
     def rules(self) -> dict[str, ParameterRule]:
         return VLLM_RULES
 
     def preflight(self) -> list[str]:
+        if os.environ.get("TITAN_SKIP_GPU_CHECK") == "1":
+            # A run without a verified GPU would still be labelled measured_local_gpu: test suite only.
+            if "PYTEST_CURRENT_TEST" not in os.environ:
+                raise CapabilityError(
+                    "TITAN_SKIP_GPU_CHECK is reserved for TITAN's own test suite",
+                    details=["it would label results measured_local_gpu without a verified GPU; unset it"],
+                )
+            self.gpu_check = "skipped (test suite)"
         self.binary = _resolve_binary(self.cfg.executable)
         if os.environ.get("TITAN_SKIP_GPU_CHECK") != "1":
+            self.gpu_check = "nvidia-smi -L"
             smi = shutil.which("nvidia-smi")
             ok = smi and subprocess.run([smi, "-L"], capture_output=True, timeout=30, check=False).returncode == 0
             if not ok:
@@ -421,17 +478,28 @@ class VllmLauncher(ServerLauncher):
                 ctx.update_process(proc_id, "terminated", {"reason": "start-up failure"})
             raise
         srv = RunningServer("127.0.0.1", port, "titan-model", proc, proc_id, startup, log_path=log_path)
+        srv.member_proc_ids = self._register_members(proc, ctx)
         log = _tail(log_path, 400_000)
-        eff, problems = {}, []
+        eff: dict[str, Any] = {}
+        problems: list[str] = []
+        observed_from: dict[str, str] = {}
+        parsed = _vllm_non_default_args(log)
         for k in ("max_num_seqs", "max_num_batched_tokens"):
-            m = re.search(rf"{k}=(\d+)", log)
-            eff[k] = int(m.group(1)) if m else None
+            m = re.search(rf"\b{k}=(\d+)", log)  # engine/scheduler lines carry the applied value
+            if m:
+                eff[k] = int(m.group(1))
+                observed_from[k] = "engine or scheduler log line (applied value)"
+            elif k in parsed:
+                eff[k] = parsed[k]
+                observed_from[k] = "vLLM 'non-default args' line (value as parsed; not proof of application)"
+            else:
+                eff[k] = None
             if k in params:
                 if eff[k] is None:
                     problems.append(f"{k} not observable in the server log")
                 elif eff[k] != params[k]:
                     problems.append(f"{k}: requested {params[k]}, server log reports {eff[k]}")
-        srv.effective = {**eff, "requested": params}
+        srv.effective = {**eff, "requested": params, "observed_from": observed_from}
         srv.unverifiable = [k for k in params if k not in eff]
         if any("reports" in p for p in problems):
             self.stop(srv, ctx)
@@ -458,7 +526,7 @@ class VllmLauncher(ServerLauncher):
             "server": "vllm",
             "server_version": self.version,
             "model": {"id": self.cfg.model, **self.cfg.model_source.model_dump()},
-            "hardware": {"kind": "gpu", "nvidia_smi": gpu},
+            "hardware": {"kind": "gpu", "nvidia_smi": gpu, "gpu_check": self.gpu_check},
         }
 
 

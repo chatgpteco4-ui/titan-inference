@@ -1,7 +1,7 @@
 # Technical interview guide — titan-inference
 
 This guide prepares you to discuss TITAN with a demanding interviewer (an inference-systems,
-GPU or ML-infrastructure engineer). It complements [docs/learning_guide.md](../learning_guide.md),
+GPU or ML-infrastructure engineer). It complements [docs/learning_guide.md](../docs/learning_guide.md),
 whose § 13 answers fourteen evidence-based questions; read that first. Every number below links to
 its source so you can open the artifact during the conversation.
 
@@ -35,7 +35,7 @@ its source so you can open the artifact during the conversation.
 
 | Number | Meaning | Source |
 |---|---|---|
-| 0.261 → 1.254 req/s | G1 search sample: single-slot baseline vs selected 8 slots × ubatch 128 | [verified results § 1](VERIFIED_BENCHMARK_RESULTS.md) |
+| 0.261 → 1.254 req/s | G1 search sample: single-slot baseline vs selected 8 slots × ubatch 128 | [verified results § 1](../docs/release/VERIFIED_BENCHMARK_RESULTS.md) |
 | 25 % vs 100 % | requests within SLO for those two (12/48 vs 48/48) | same |
 | 0.735 vs 1.086 req/s, 67/96 vs 96/96 | confirmation on a fresh sample, two runs per arm: baseline infeasible, selection feasible | same |
 | 15–17 ms → 60–70 ms | median time per output token, 1 slot vs 8 slots: the price of concurrency | same |
@@ -43,11 +43,11 @@ its source so you can open the artifact during the conversation.
 | 2.10 / 2.20 / 1.00 / 1.00 | mean attempts to reach 95 % of the best feasible goodput: random / TPE / nearest-workload warm start / random-workload warm start | § 3 |
 | 79 % | share of TPE's adaptive proposals in the transfer campaigns that were the nearest-unvisited fallback | § 3 |
 | 3 of 4 | transfer selections confirmed live on fresh samples; rag-long failed because its sample arrived 22 % faster | § 4 |
-| 2 of 4 | fresh samples on which the G1 verdict held in the pre-declared replication (D17 required 3); realised rates 0.65–1.56 req/s for a nominal 1.0 | [verified results § 5](VERIFIED_BENCHMARK_RESULTS.md) |
+| 2 of 4 | fresh samples on which the G1 verdict held in the pre-declared replication (D17 required 3); realised rates 0.65–1.56 req/s for a nominal 1.0 | [verified results § 5](../docs/release/VERIFIED_BENCHMARK_RESULTS.md) |
 | 1.3011 req/s | the goodput ceiling every G1 search attempt faced (48 requests offered over 36.892 s); feasible configurations scored 1.234–1.254 | § 1 |
 | 1.00 | attempts-to-target of a fixed "8 slots × ubatch 512" first guess on every workload, computed post hoc: the zero-history control the transfer design lacked | § 3 |
-| 2.7× vs 6 % | run-to-run spread of overloaded vs feasible configurations across two runs of the G1 protocol | [evidence § E2](../evidence.md) |
-| 145 tests, 7 crash points, 4 interrupt signals, 677 of 677 verified studies, 0.0 recomputation difference | engineering evidence | [engineering audit § 2](FINAL_ENGINEERING_AUDIT.md) |
+| 2.7× vs 6 % | run-to-run spread of overloaded vs feasible configurations across two runs of the G1 protocol | [evidence § E2](../docs/evidence.md) |
+| 145 tests, 7 crash points, 4 interrupt signals, 677 of 677 verified studies, 0.0 recomputation difference | engineering evidence | [engineering audit § 2](../docs/release/FINAL_ENGINEERING_AUDIT.md) |
 
 ## 3. Code tour (fifteen minutes, in execution order)
 
@@ -120,7 +120,7 @@ unified KV cache — not the single-slot baseline TITAN measured. Say this befor
 
 **Why did ubatch 32 hurt long prompts?** Prefill of a 200–400-token prompt is split into more
 micro-batches, adding per-call overhead while the single core is already the bottleneck
-([technical report § 6](../technical_report.md)).
+([technical report § 6](../docs/technical_report.md)).
 
 **Why a fresh server per attempt?** Cold, comparable state: no prompt cache or warmed allocator
 from the previous configuration (`cache_prompt: false` as well), at the cost of start-up time,
@@ -128,7 +128,7 @@ which is excluded from the measurement.
 
 ### C. GPU serving (background — not measured in TITAN)
 
-**How would you run TITAN on a GPU?** Follow [docs/gpu_runbook.md](../gpu_runbook.md): install
+**How would you run TITAN on a GPU?** Follow [docs/gpu_runbook.md](../docs/gpu_runbook.md): install
 TITAN next to a CUDA build of vLLM, `titan doctor --json`, adapt `configs/gpu_smoke.example.yaml`,
 run `titan benchmark` as a smoke test, then `titan optimize`. Before claiming anything, sweep the
 same grid with `vllm bench sweep serve` under the same SLO definitions.
@@ -146,7 +146,7 @@ the last on one host; NVML instrumentation for energy and memory is not implemen
 
 **Why might a faster kernel barely move goodput?** At the SLO boundary, goodput is often limited by
 scheduling and queueing: a faster attention kernel helps only if the request mix spends its time
-there. See [learning guide § 5](../learning_guide.md).
+there. See [learning guide § 5](../docs/learning_guide.md).
 
 ### D. CUDA (background — there is no CUDA code in TITAN)
 

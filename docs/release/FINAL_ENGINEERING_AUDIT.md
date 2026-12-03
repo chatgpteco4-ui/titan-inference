@@ -1,12 +1,17 @@
 # Final engineering audit — titan-inference v0.1.0 (release candidate)
 
+> **After the release (2026-12-03).** This audit describes v0.1.0. A later cold review
+> ([PRINCIPAL_ENGINEER_REVIEW.md](PRINCIPAL_ENGINEER_REVIEW.md)) found two process-cleanup defects
+> this audit missed — a server left running when an interrupted session had requests in flight,
+> and worker processes outliving their process-group leader — both fixed on `main` with tests.
+
 | | |
 |---|---|
 | Date | 2026-12-03 |
 | Scope | every tracked file on branch `main` at the audit commit, the full git history, the built wheel and sdist, and the evidence directories under `runs/` (shipped separately as the evidence archive) |
 | Roles requested | ML-systems engineer, CUDA engineer, software architect, security auditor, research reviewer |
 | Auditor | Claude (Anthropic), an AI model |
-| Companion documents | [release readiness](RELEASE_READINESS_REPORT.md) · [verified results](VERIFIED_BENCHMARK_RESULTS.md) · [limitations register](KNOWN_LIMITATIONS.md) · [security audit](SECURITY_AUDIT.md) · [release checklist](GITHUB_RELEASE_CHECKLIST.md) · [interview guide](TECHNICAL_INTERVIEW_GUIDE.md) |
+| Companion documents | [release readiness](RELEASE_READINESS_REPORT.md) · [verified results](VERIFIED_BENCHMARK_RESULTS.md) · [limitations register](KNOWN_LIMITATIONS.md) · [security audit](SECURITY_AUDIT.md) · [release checklist](GITHUB_RELEASE_CHECKLIST.md) · [interview guide](../../dev-notes/TECHNICAL_INTERVIEW_GUIDE.md) (moved to `dev-notes/` after publication) |
 
 > **Independence disclosure.** This audit was performed by the same AI system lineage that
 > built TITAN, in the same build container. It is not a human review and is not independent in the

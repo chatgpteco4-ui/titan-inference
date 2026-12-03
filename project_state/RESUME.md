@@ -5,8 +5,9 @@ replication (not replicated, § E7). v0.1.0 is published from a squashed history
 https://github.com/chatgpteco4-ui/titan-inference (see docs/release/GITHUB_RELEASE_CHECKLIST.md);
 the development history stays private. GitHub did not start the CI jobs at publication (a
 platform-side restriction on the hosting account): re-run the workflow once it can. The `v0.1.0`
-tag (on `48be9ef`) and the GitHub pre-release with its six assets were published on 2026-12-03 and
-checked from anonymous downloads; see docs/release/GITHUB_RELEASE_CHECKLIST.md § 6.
+tag (on `48be9ef`) and the GitHub release with its six assets were published on 2026-12-03, made the
+full (latest) release the same day, and checked from anonymous downloads; see
+docs/release/GITHUB_RELEASE_CHECKLIST.md § 6 and the roadmap in docs/ROADMAP.md.
 
 ## Health check (≈ 3 minutes)
 ```bash

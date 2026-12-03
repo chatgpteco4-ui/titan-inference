@@ -6,16 +6,27 @@ explicit measurement budget, and records every attempt so that each number in it
 be traced to raw per-request evidence. A research extension asks whether measurements from
 earlier workloads can shorten the search on a new one.
 
-> **Status (v0.1.0, 2026-12-03).** CPU-tested research software. Its measured CPU study, that
-> study's confirmation run and a preliminary workload-transfer result are reported below **with the
-> findings that limit them**: the CPU study's verdict did not replicate under a rule declared before
-> re-measuring it on four fresh samples (2 of 4, [§ E7](docs/evidence.md)), and a fixed first guess
-> that uses no history at all matches the transfer warm start ([§ E4](docs/evidence.md)). **Not
-> GPU-validated**: no GPU was available where this repository was built and measured, and it contains
-> no CUDA code. It is a research tool, not production infrastructure. Every result states where it
-> came from, and a standard-library re-implementation of the metric definitions reproduces the
-> measured values — including the rescoring of all 400 transfer campaigns and the replication — from
-> the raw request records ([verified results](docs/release/VERIFIED_BENCHMARK_RESULTS.md)).
+> **Status (v0.1.0, released 2026-12-03): early-stage research prototype — not production
+> software.** Its measured CPU study, that study's confirmation run and a preliminary
+> workload-transfer result are reported below **with the findings that limit them**: the CPU
+> study's verdict did not replicate under a rule declared before re-measuring it on four fresh
+> samples (2 of 4, [§ E7](docs/evidence.md)), and a fixed first guess that uses no history at all
+> matches the transfer warm start ([§ E4](docs/evidence.md)). **Not GPU-validated**: no GPU was
+> available where this repository was built and measured, and it contains no CUDA code.
+> **CI is blocked, not passed**: GitHub has not started any workflow job, because of an
+> account-level restriction on the hosting GitHub account; the same checks were run locally
+> ([engineering audit § 10.3](docs/release/FINAL_ENGINEERING_AUDIT.md)). Every result states where
+> it came from, and a standard-library re-implementation of the metric definitions reproduces the
+> measured values — including the rescoring of all 400 transfer campaigns and the replication —
+> from the raw request records ([verified results](docs/release/VERIFIED_BENCHMARK_RESULTS.md)).
+>
+> TITAN is an independent project. It is not affiliated with, sponsored or endorsed by NVIDIA, the
+> vLLM project or the llama.cpp project; their names only identify the software TITAN works with.
+
+**Get it:** the [v0.1.0 release](https://github.com/chatgpteco4-ui/titan-inference/releases/tag/v0.1.0)
+has the source, a wheel and sdist (not on PyPI), the complete evidence archive and `SHA256SUMS`.
+**Next:** the [roadmap toward v0.2.0](docs/ROADMAP.md) — a GPU capacity study with stated
+uncertainty, against vLLM's and AIPerf's own search tools.
 
 ## The problem
 
@@ -47,9 +58,11 @@ configuration on a fresh workload sample before calling anything an improvement.
 
 * **Owns the server lifecycle** for each attempt (start, readiness, warm-up, measure, quality
   check, stop), verifies that the requested settings were actually applied where the engine
-  exposes them, and records processes by `(pid, start_ticks)` so that `resume` stops servers left
-  behind by a crashed session without ever killing a process TITAN did not start. Ctrl-C, SIGTERM
-  and SIGHUP stop the server before TITAN exits.
+  exposes them, and records processes — the server and the worker processes in its process group —
+  by `(pid, start_ticks)` so that `resume` stops servers left behind by a crashed session without
+  ever killing a process TITAN did not start. Ctrl-C, SIGTERM and SIGHUP abandon in-flight
+  requests and stop the whole server process group before TITAN exits (within a bounded wait;
+  anything left is stopped by the next `resume`).
 * **Searches** with seeded random search, Optuna TPE, or a transfer warm start, all as pure
   functions of `(seed, observation history)` — so an interrupted study resumes into the same
   proposals.
@@ -57,7 +70,9 @@ configuration on a fresh workload sample before calling anything an improvement.
   attempts stay charged, retries are bounded, and a failed or infeasible configuration can never
   become the incumbent.
 * **Confirms** the selection against the declared baseline on an independent workload sample,
-  arms interleaved, and reports a verdict rather than a cherry-picked ratio.
+  arms interleaved, and reports a verdict rather than a cherry-picked ratio. With the default two
+  runs of one sample, its `confirmed_*` labels are observations, not statistical confirmation
+  ([limitations](docs/limitations.md)).
 * **Explains itself**: Markdown/HTML reports are rebuilt from saved artifacts only, and
   `titan verify` recomputes every metric from the raw request records.
 
@@ -66,7 +81,10 @@ configuration that keeps up with the arrivals is capped near the offered rate: i
 below, 48 requests offered over 36.9 s cap goodput at 1.301 req/s for any server. Feasible
 configurations then differ by about one request and by how fast the last requests drain. In
 practice TITAN's search is a **feasibility search** — it finds configurations that meet the SLOs at
-the declared load — and its choice among feasible configurations carries little information. A
+the declared load — and its choice among feasible configurations carries little information: read
+v0.1.0's selection as a *feasibility screen*, not a ranking. With 48-request cohorts even the
+screen is noisy: a configuration whose true p95 sits exactly at the limit passes 57 % of the time
+([methodology § 5](docs/methodology.md)). A
 capacity objective, the highest arrival rate at which a configuration still meets an attainment
 target ([DistServe](https://arxiv.org/abs/2401.09670)'s goodput, which AIPerf's
 `max-goodput-under-slo` recipe applies to client concurrency), would rank them; TITAN does not
@@ -78,9 +96,14 @@ near-optimal feasible configuration in fewer measured attempts than random searc
 TPE, under the same per-workload budget?*
 
 TITAN is deliberately thin. It reuses AIPerf as an optional load generator, Optuna for TPE,
-llama.cpp/vLLM as engines, and SQLite for state. How it relates to AIPerf's adaptive search,
-`vllm bench sweep` and Dynamo's profiler is set out, with sources, in
-[docs/related_work.md](docs/related_work.md).
+llama.cpp/vLLM as engines, and SQLite for state. **Searching server settings under latency
+constraints is not new** — vLLM's `auto_tune.sh` (with a per-configuration request-rate search),
+Triton Model Analyzer and SCOOT do it, the first two with GPU measurements — and TITAN's search
+and transfer warm start have not been shown to beat simple baselines. What is distinctive is the
+measurement-integrity contract: a crash-safe attempt ledger and budget, failure-censored tails with
+explicit denominators, provenance labels that keep simulated, replayed and predicted values out of
+selection, and `titan verify` plus an independent recomputation of every number. Sources and a
+tool-by-tool comparison: [docs/related_work.md](docs/related_work.md).
 
 ## Install
 
@@ -304,8 +327,11 @@ Details: [§ E4–E6](docs/evidence.md).
 Use [docs/gpu_runbook.md](docs/gpu_runbook.md) § 2: install TITAN into the same environment as a
 CUDA-enabled vLLM, check `titan doctor --json`, copy `configs/gpu_smoke.example.yaml`, fill in the
 model and your vLLM version's defaults, then `titan benchmark` (smoke) and `titan optimize`.
-Before claiming TITAN beats anything, run the native baseline (`vllm bench sweep serve` over the
-same grid) under the same metric definitions. None of this has been executed yet.
+Before claiming TITAN beats anything, run the native baselines (vLLM's `auto_tune.sh` and
+`vllm bench sweep serve` over the same grid) under the same metric definitions. None of this has
+been executed yet. TITAN reads back vLLM's settings from its current start-up log format, checked
+against vLLM's source rather than a GPU run; the planned first GPU study is in the
+[roadmap](docs/ROADMAP.md) (P2).
 
 ## Methodology and baselines
 
@@ -330,9 +356,11 @@ CPU-only measurements with a 135M model on a shared cloud VM; no GPU, energy, me
 evidence; the objective cannot rank feasible configurations at a fixed load; 48-request Poisson
 cohorts make feasibility verdicts depend on the sample (the CPU verdict did not replicate);
 transfer results cover one model, one machine and four synthetic-prompt workloads and show no
-advantage over a fixed first guess; confirmation is descriptive; llama.cpp batch sizes are applied
-but cannot be read back from the server; Linux is the only tested platform; study directories must
-live on a local POSIX filesystem (not OneDrive/Dropbox). Full list: [docs/limitations.md](docs/limitations.md).
+advantage over a fixed first guess; confirmation is descriptive; cohorts of overloaded
+configurations never reach steady state, so their tails depend on cohort length; llama.cpp batch
+sizes are applied but cannot be read back from the server; no GPU telemetry; Linux is the only
+tested platform; study directories must live on a local POSIX filesystem (not OneDrive/Dropbox).
+Full list: [docs/limitations.md](docs/limitations.md).
 
 ## Learn the code
 
@@ -348,8 +376,9 @@ The release audit lives in [`docs/release/`](docs/release/): the
 [verified benchmark results](docs/release/VERIFIED_BENCHMARK_RESULTS.md),
 [known limitations](docs/release/KNOWN_LIMITATIONS.md),
 [security audit](docs/release/SECURITY_AUDIT.md),
-[GitHub release checklist](docs/release/GITHUB_RELEASE_CHECKLIST.md) and
-[technical interview guide](docs/release/TECHNICAL_INTERVIEW_GUIDE.md).
+[GitHub release checklist](docs/release/GITHUB_RELEASE_CHECKLIST.md) and the
+[cold technical review of v0.1.0](docs/release/PRINCIPAL_ENGINEER_REVIEW.md) with its dispositions.
+The maintainer's portfolio notes and interview preparation are kept apart, in [`dev-notes/`](dev-notes/).
 
 ## How this repository was built
 
@@ -360,9 +389,12 @@ are kept in the repository: the first with its dispositions in
 [`project_state/REVIEW.md`](project_state/REVIEW.md), the second, made on the release candidate, in
 [`docs/release/COLD_REVIEW.md`](docs/release/COLD_REVIEW.md). The second review found the
 objective's ceiling, the missing zero-history control, the pseudo-replication and the signal
-handling gap that the project's own audit had missed. No human has reviewed the code yet: treat
-this release accordingly, and see the [engineering audit](docs/release/FINAL_ENGINEERING_AUDIT.md)
-for what was and was not verified.
+handling gap that the project's own audit had missed. A third, made after the release from a
+GPU-inference engineer's perspective (by an AI agent, not by NVIDIA or any human engineer), is in
+[`docs/release/PRINCIPAL_ENGINEER_REVIEW.md`](docs/release/PRINCIPAL_ENGINEER_REVIEW.md) with its
+dispositions; it demonstrated two process-cleanup gaps, now fixed on `main`. No human has reviewed
+the code yet: treat this release accordingly, and see the
+[engineering audit](docs/release/FINAL_ENGINEERING_AUDIT.md) for what was and was not verified.
 
 ## Contributing and license
 

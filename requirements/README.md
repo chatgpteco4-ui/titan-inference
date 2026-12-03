@@ -12,5 +12,5 @@ uv pip compile pyproject.toml --extra tpe --extra dev --python-version 3.13 --py
 pip install --require-hashes -r requirements/lock-tpe-dev-py313-linux.txt && pip install --no-deps .
 ```
 
-The test suite also passed (112 tests) on CPython 3.10.20 with the dependencies resolved at install
-time. AIPerf (`.[aiperf]`) is not locked here; the evidence used `aiperf==0.14.0` in its own venv.
+The test suite also passed on CPython 3.10.20 with the dependencies resolved at install time (112
+tests when the locks were made; 145 at v0.1.0, which passed on CPython 3.10–3.13). AIPerf (`.[aiperf]`) is not locked here; the evidence used `aiperf==0.14.0` in its own venv.

@@ -6,6 +6,11 @@ complements the narrative [docs/limitations.md](../limitations.md) and the open 
 ignores the limitation: **High** — a wrong conclusion is likely; **Medium** — a wrong conclusion
 is possible in some uses; **Low** — inconvenience or an edge case.
 
+> **After the release (2026-12-03).** A cold review of v0.1.0 from a GPU-inference engineer's
+> perspective ([review and dispositions](PRINCIPAL_ENGINEER_REVIEW.md)) added limitations that are
+> listed at the end of [docs/limitations.md](../limitations.md); two process-cleanup defects it
+> demonstrated are fixed on `main` (CHANGELOG, *Unreleased*), not in the v0.1.0 assets.
+
 ## A. Evidence and claims
 
 | ID | Limitation | Consequence | Severity | What to do |

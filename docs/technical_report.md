@@ -16,8 +16,13 @@ in [related_work.md](related_work.md)):
   adaptive search over *client-side* load parameters; it does not document starting servers,
   searching server settings, or resuming an interrupted search.
 * **`vllm bench sweep`** restarts `vllm serve` for each point of a Cartesian grid of server
-  parameters and benchmarks each one; it does not document budgets, SLO-constrained adaptive
-  search or confirmation.
+  parameters and benchmarks each one; it does not document budgets or confirmation.
+* **vLLM's `benchmarks/auto_tune/auto_tune.sh`**, **Triton Model Analyzer** and **SCOOT** already
+  search *server* settings under latency constraints — `auto_tune.sh` with a per-configuration
+  request-rate (capacity) search, Model Analyzer with brute, hill-climbing and Optuna modes and an
+  LLM mode, SCOOT with constrained Bayesian optimisation. *(Correction: the first published version
+  of this report said existing tools do not document SLO-constrained search of server settings; they
+  do. Added after the principal-engineer review of v0.1.0.)*
 * **NVIDIA Dynamo's profiler** chooses tensor-parallel sizes for disaggregated deployments under
   latency SLAs — a different decision.
 * **Optuna's TPE** is a general sampler, reused here.
