@@ -47,7 +47,7 @@ its source so you can open the artifact during the conversation.
 | 1.3011 req/s | the goodput ceiling every G1 search attempt faced (48 requests offered over 36.892 s); feasible configurations scored 1.234–1.254 | § 1 |
 | 1.00 | attempts-to-target of a fixed "8 slots × ubatch 512" first guess on every workload, computed post hoc: the zero-history control the transfer design lacked | § 3 |
 | 2.7× vs 6 % | run-to-run spread of overloaded vs feasible configurations across two runs of the G1 protocol | [evidence § E2](../docs/evidence.md) |
-| 145 tests, 7 crash points, 4 interrupt signals, 677 of 677 verified studies, 0.0 recomputation difference | engineering evidence | [engineering audit § 2](../docs/release/FINAL_ENGINEERING_AUDIT.md) |
+| 151 tests on `main` (145 at v0.1.0), 7 crash points, 4 interrupt signals, 677 of 677 verified studies, 0.0 recomputation difference | engineering evidence | [engineering audit § 2](../docs/release/FINAL_ENGINEERING_AUDIT.md) |
 
 ## 3. Code tour (fifteen minutes, in execution order)
 

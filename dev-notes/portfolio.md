@@ -45,7 +45,7 @@ reviewed or written them yourself.
 > agent, from my engineering brief, to build a workbench that tunes LLM server settings
 > under explicit attempt/time budgets, with failure-censored goodput metrics, crash-safe SQLite
 > state and deterministic resume, independent confirmation of selections, and llama.cpp, vLLM
-> and AIPerf integrations (145 tests, including process-kill and signal recovery). Its evidence
+> and AIPerf integrations (151 tests on the main branch, including process-kill and signal recovery). Its evidence
 > discipline reported its own negative results: on a 2-vCPU CPU setup the selected configuration
 > met latency SLOs where a single-slot baseline did not, but a pre-declared replication on fresh
 > samples held on only 2 of 4; a leave-one-workload-out transfer study (128 measured attempts)

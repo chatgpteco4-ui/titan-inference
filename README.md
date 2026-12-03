@@ -46,7 +46,7 @@ configuration on a fresh workload sample before calling anything an improvement.
 
 | Component | Verification level | Evidence |
 |---|---|---|
-| Study engine: typed config, metrics, durable state, budgets, retries, interrupt/resume, confirmation, reports, `verify` | **CPU-tested** — 145 unit and integration tests, including crash injection at seven points, recovery from SIGKILL, SIGINT, SIGTERM and SIGHUP, and tamper detection | `tests/`, [docs/evidence.md § E1](docs/evidence.md) |
+| Study engine: typed config, metrics, durable state, budgets, retries, interrupt/resume, confirmation, reports, `verify` | **CPU-tested** — 151 unit and integration tests on `main` (145 at v0.1.0), including crash injection at seven points, recovery from SIGKILL, SIGINT, SIGTERM and SIGHUP, and tamper detection | `tests/`, [docs/evidence.md § E1](docs/evidence.md) |
 | Synthetic demonstration (discrete-event simulator) | runs anywhere; every report is bannered **SIMULATED** | `titan demo` |
 | llama.cpp backend (task-owned server, effective-config read-back, quality check) + native streaming load generator | **measured on this configuration** (CPU, 2 vCPUs, 135M model) | [§ E2](docs/evidence.md), `configs/cpu_llamacpp.yaml` |
 | AIPerf 0.14.0 adapter (fixed-schedule replay, per-record parsing) | **measured** cross-check + versioned fixtures | [§ E3](docs/evidence.md) |

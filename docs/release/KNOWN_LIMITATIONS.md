@@ -9,7 +9,12 @@ is possible in some uses; **Low** — inconvenience or an edge case.
 > **After the release (2026-12-03).** A cold review of v0.1.0 from a GPU-inference engineer's
 > perspective ([review and dispositions](PRINCIPAL_ENGINEER_REVIEW.md)) added limitations that are
 > listed at the end of [docs/limitations.md](../limitations.md); two process-cleanup defects it
-> demonstrated are fixed on `main` (CHANGELOG, *Unreleased*), not in the v0.1.0 assets.
+> demonstrated are fixed on `main` (CHANGELOG, *Unreleased*), not in the v0.1.0 assets. Three rows
+> below describe v0.1.0 and differ on `main`: **S-4** — the vLLM read-back also parses the
+> `non-default args` line that current vLLM writes and records each value's source; **S-6** — an
+> interrupt abandons in-flight requests and stops the server first, and the main thread waits up to
+> 40 s for a full stop (a server killed between spawn and registration is still never recorded);
+> **S-13** — CPU affinity is applied to the started server's threads, not in a `preexec_fn`.
 
 ## A. Evidence and claims
 
