@@ -119,6 +119,26 @@ def test_unreachable_endpoint_and_timeouts_are_recorded_not_dropped(mock_server)
     assert dead.records[0].status == "failed" and "Connection" in (dead.records[0].error or "")
 
 
+def query_while_starting(db: Path, sql: str) -> tuple | None:
+    """One row from a study database that a running TITAN may still be creating, or None.
+
+    TITAN creates the database file before its schema, and its writes hold the lock, so a poll can land
+    in a window that raises ``no such table`` or ``database is locked``. Both mean "not yet".
+    """
+    if not db.exists():
+        return None
+    try:
+        con = sqlite3.connect(db, timeout=1)
+    except sqlite3.OperationalError:
+        return None
+    try:
+        return con.execute(sql).fetchone()
+    except sqlite3.OperationalError:
+        return None
+    finally:
+        con.close()
+
+
 def llama_doc(demo_doc: dict, project: Path) -> dict:
     model = project / "models" / "fake.gguf"
     model.parent.mkdir(exist_ok=True)
@@ -261,13 +281,12 @@ def test_sigkill_with_live_server_reconciles_owned_process(project, demo_doc):
         deadline = time.monotonic() + 60  # preparation (quality reference) comes first; slow runners need time
         while pid is None and time.monotonic() < deadline and p.poll() is None:
             time.sleep(0.1)
-            if db.exists():
-                with sqlite3.connect(db) as con:
-                    row = con.execute(
-                        "SELECT pid FROM processes WHERE purpose='llama-server' AND status='running'"
-                    ).fetchone()
-                if row:
-                    pid = row[0]
+            row = query_while_starting(
+                db,
+                "SELECT pid FROM processes WHERE purpose='llama-server' AND status='running'",
+            )
+            if row:
+                pid = row[0]
         assert pid, f"server never registered (TITAN exit code {p.poll()})"
         time.sleep(1.0)
         p.send_signal(signal.SIGKILL)
@@ -321,13 +340,12 @@ def test_sigterm_with_live_server_stops_it_before_exiting(project, demo_doc):
         deadline = time.monotonic() + 60
         while pid is None and time.monotonic() < deadline and p.poll() is None:
             time.sleep(0.1)
-            if db.exists():
-                with sqlite3.connect(db) as con:
-                    row = con.execute(
-                        "SELECT pid FROM processes WHERE purpose='llama-server' AND status='running'"
-                    ).fetchone()
-                if row:
-                    pid = row[0]
+            row = query_while_starting(
+                db,
+                "SELECT pid FROM processes WHERE purpose='llama-server' AND status='running'",
+            )
+            if row:
+                pid = row[0]
         assert pid, f"server never registered (TITAN exit code {p.poll()})"
         time.sleep(1.0)
         p.send_signal(signal.SIGTERM)
@@ -379,13 +397,12 @@ def test_sigkill_during_preparation_leaves_no_orphan_server(project, demo_doc):
         deadline = time.monotonic() + 60
         while pid is None and time.monotonic() < deadline and p.poll() is None:
             time.sleep(0.1)
-            if db.exists():
-                with sqlite3.connect(db) as con:
-                    row = con.execute(
-                        "SELECT pid FROM processes WHERE attempt_id IS NULL AND status='running'"
-                    ).fetchone()
-                if row:
-                    pid = row[0]
+            row = query_while_starting(
+                db,
+                "SELECT pid FROM processes WHERE attempt_id IS NULL AND status='running'",
+            )
+            if row:
+                pid = row[0]
         assert pid, f"preparation server never registered (TITAN exit code {p.poll()})"
         p.send_signal(signal.SIGKILL)
         p.wait()
@@ -605,14 +622,13 @@ def test_sigterm_with_slow_in_flight_requests_stops_the_server_before_exit(proje
         deadline = time.monotonic() + 60
         while pid is None and time.monotonic() < deadline and p.poll() is None:
             time.sleep(0.1)
-            if db.exists():
-                with sqlite3.connect(db) as con:
-                    row = con.execute(
-                        "SELECT pid, start_ticks FROM processes WHERE attempt_id IS NOT NULL AND status='running' "
-                        "AND purpose='llama-server'"
-                    ).fetchone()
-                if row:
-                    pid, ticks = row
+            row = query_while_starting(
+                db,
+                "SELECT pid, start_ticks FROM processes WHERE attempt_id IS NOT NULL AND status='running' "
+                "AND purpose='llama-server'",
+            )
+            if row:
+                pid, ticks = row
         assert pid, f"attempt server never registered (TITAN exit code {p.poll()})"
         time.sleep(3.0)  # warm-up requests are now in flight
         t0 = time.monotonic()

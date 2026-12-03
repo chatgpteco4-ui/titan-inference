@@ -31,7 +31,10 @@ The `v0.1.0` tag, its commit and its release assets are unchanged.
   treated as metadata. `main` is versioned `0.2.0.dev0` (single source: `titan_inference.__version__`)
   and verifies all 677 published v0.1.0 studies with 0 failures.
 - **Tests:** signal tests wait for a running attempt instead of a fixed sleep; CI asserts the
-  session's `end_reason` after an interrupt, and pushes run CI only on `main`.
+  session's `end_reason` after an interrupt, and pushes run CI only on `main`. Four integration
+  tests that poll the study database while TITAN is still creating it now treat `no such table` and
+  `database is locked` as "not yet" (a poll in that window failed once on CPython 3.10 during the
+  final verification).
 - **Docs:** status stated as an early-stage research prototype with a non-affiliation note; CI marked
   blocked, not passed; operating characteristics of the feasibility rules; realised-rate quantiles
   for the replication samples; prior art that the first version omitted (vLLM `auto_tune.sh`, Triton

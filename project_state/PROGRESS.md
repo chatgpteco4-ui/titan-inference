@@ -103,3 +103,9 @@
     (docs/release/PRINCIPAL_ENGINEER_REVIEW.md) demonstrated two process-cleanup defects (fixed, with
     tests) and methodological weaknesses (documented; docs/ROADMAP.md). `main` is 0.2.0.dev0 and
     verifies all 677 published studies. CI still blocked by the hosting account.
+23. **Final verification** (2026-12-03, ~20:00 UTC): the full suite re-run from `git archive` of the
+    pushed commit on CPython 3.10–3.13 found a test race (a poll that lands after the database file
+    exists but before its schema does raised `no such table`; once, on 3.10); the four polling
+    loops now go through one helper that treats that window and a held lock as "not yet". The new
+    M-1 regression test was also run against the v0.1.0 code, where it fails as the defect predicts
+    ("server outlived TITAN (20.1 s after SIGTERM)").
