@@ -50,15 +50,20 @@ that documents pre-declarations D14, D16 and D17).
 
 ## 5. CI on GitHub
 
-- [ ] The publication push triggers `.github/workflows/ci.yml` (lint, type check, tests on CPython
-      3.10–3.13, quickstart outside the checkout, build and wheel checks); its outcome is recorded in
-      the commit that follows.
+- [x] The publication push created the first run of `.github/workflows/ci.yml`. **GitHub did not
+      start any of its eight jobs** (a platform-side restriction on the hosting account; no step
+      executed), and the same happened to the runs of the two pull requests Dependabot opened. CI has
+      therefore **not run on GitHub**. Every command of the workflow passed locally on the published
+      code (engineering audit § 10.3).
+- [ ] Re-run the workflow once GitHub starts jobs for the repository; review Dependabot's pull
+      requests only after their CI can run.
 - [ ] Never add a CI badge for a run that did not happen.
 
 ## 6. Tag and release
 
-- [ ] After a green run: tag `v0.1.0` and create the GitHub release with the evidence archive and
-      `SHA256SUMS`, marked as a pre-release (alpha).
+- [x] Tagged `v0.1.0` and published the GitHub release as a pre-release (alpha) with the source
+      and evidence archives, the wheel, the sdist and `SHA256SUMS`. Because GitHub could not run CI,
+      the release notes state that it rests on the local verification instead of a green run.
 
 ## 7. PyPI (separate decision; not done)
 

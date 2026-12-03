@@ -22,7 +22,7 @@ findings are methodological and are disclosed. The owner actions that gated publ
 | R-2 | Personal details in git history | **Done** — the published history is one squashed commit; the development history stays private |
 | R-3 | Authorship record | Commits are authored by the AI agent identity (truthful; the README explains how the project was built); `pyproject.toml` names the owner as package author |
 | R-4 | Name | The owner created the repository as `titan-inference`; the naming overlap with other "Titan" products remains (engineering audit § 4.16) |
-| R-5 | CI never ran on GitHub | Every CI step was run locally first; the first GitHub run is triggered by the publication push and recorded in the following commit |
+| R-5 | CI never ran on GitHub | **Not met on GitHub**: GitHub did not start the workflow's jobs at publication (a platform-side restriction on the hosting account; no step ran). Every CI step passed locally on the published code (engineering audit § 10.3). The owner can re-run the workflow once jobs can start. |
 
 ## Release criteria
 
@@ -41,7 +41,7 @@ findings are methodological and are disclosed. The owner actions that gated publ
 | Documentation accurate | numbers and paths traced; link test | **met after fixes** | six statements corrected in the RC audit; the second cold review found four overclaims and five missing disclosures, all corrected |
 | Limitations disclosed | register | **met** | [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) |
 | Community files | README, CONTRIBUTING, SECURITY, Code of Conduct, templates, changelog, licence | **met** | repository root and `.github/` |
-| Automated testing workflow | CI on GitHub's runners | **met locally; first GitHub run at publication** | R-5 |
+| Automated testing workflow | CI on GitHub's runners | **met locally; not run on GitHub** (jobs not started by GitHub) | R-5 |
 | Human review | — | **not met** | open item O-1; not a blocker for an alpha labelled as such |
 | GPU validation | — | **not met** | open item O-2; no GPU claim is made |
 | No personal data in what is published | squashed branch | **met** — only the squashed commit is published | R-2 |

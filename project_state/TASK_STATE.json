@@ -19,6 +19,10 @@
     {
       "category": "methodology",
       "item": "fixed-load objective cannot rank feasible configurations; small Poisson cohorts make verdicts sample-dependent (D17); transfer study lacks zero-history arms"
+    },
+    {
+      "category": "platform",
+      "item": "GitHub did not start the Actions jobs at publication (platform-side restriction on the hosting account); CI has not yet run on GitHub's runners"
     }
   ],
   "next_action": "Human review (O-1); capacity objective with rate-controlled or longer cohorts; then the GPU runbook with a vllm bench sweep baseline (O-2); a transfer study with zero-history arms and >= 8 workloads.",

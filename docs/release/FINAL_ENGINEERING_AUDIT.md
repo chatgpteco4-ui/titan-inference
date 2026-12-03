@@ -494,7 +494,7 @@ Only rows whose evidence changed are listed; all other scores in § 3 stand.
 | 10 | Security | 4 | 4 | Three more Low issues found and fixed; actions SHA-pinned; still no SBOM or signed artifacts |
 | 12 | Unit, integration and regression testing | 4 | 4 | 145 tests; signal handling and the campaign scorer now tested |
 | 14 | Documentation accuracy | 4 | **3** | The second review found overclaims this audit had passed; corrected, but drift in a ~4,000-line document set is demonstrated |
-| 16 | GitHub repository professionalism | 4 | 4 | Unchanged: community files, CI with SHA-pinned actions and a type-check job, Dependabot; the first GitHub run happens at publication and is recorded in the following commit |
+| 16 | GitHub repository professionalism | 4 | 4 | Community files, CI with SHA-pinned actions and a type-check job, Dependabot (which opened two update PRs at publication). Minus: CI has never run on GitHub — GitHub did not start the jobs at publication (platform-side restriction on the hosting account) |
 
 Unweighted mean 3.2 / 5 (was 3.3). The lowest scores are the ones that matter most to an
 inference-systems reader: GPU/CUDA 0, ML model validity 1, evidence breadth 2.

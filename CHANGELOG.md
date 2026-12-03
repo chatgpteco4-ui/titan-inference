@@ -28,7 +28,8 @@ A second cold review of the release candidate and a pre-declared replication, be
   discarded-record warnings, the lock order, TPE's feasibility mapping, and a hand-oracle test of
   the transfer campaign scorer.
 - **CI:** a mypy 2.4.1 type-check job (the package is clean in default mode); actions pinned by
-  commit SHA.
+  commit SHA. GitHub did not start the workflow's jobs at publication (a platform-side restriction
+  on the hosting account), so CI has not yet run on GitHub; every step passed locally.
 - **Documentation:** quickstart writes to `runs/my-demo`; CPU-lane prerequisites; the runbook no
   longer advises calibrating the load until the baseline fails; corrected "fixed afterwards", the
   AIPerf agreement wording, "six points" and "1 request/s"; the cold review is kept in
@@ -53,7 +54,7 @@ Final engineering, security and documentation audit; reports in `docs/release/`.
   headline values and re-scores all 400 replayed transfer campaigns from raw request records.
 - **CI:** lint pinned to ruff 0.17.6; Node-24 action majors; out-of-checkout quickstart with
   interrupt/resume; build, `twine check` and wheel-content checks; Dependabot configuration.
-  (The first GitHub run happened at publication; see the publication round.)
+  (GitHub did not start the CI jobs at publication; see known limitations P-2.)
 - **Documentation:** corrected one overstated and one understated claim, completed the list of
   confirmation verdicts, updated stale test counts, made authorship statements truthful, added
   SECURITY.md, a Code of Conduct and issue/PR templates.

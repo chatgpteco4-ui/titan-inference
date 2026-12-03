@@ -3,7 +3,8 @@
 Nothing is running. All studies are complete and verified (docs/evidence.md), including the D17
 replication (not replicated, § E7). v0.1.0 is published from a squashed history at
 https://github.com/chatgpteco4-ui/titan-inference (see docs/release/GITHUB_RELEASE_CHECKLIST.md);
-the development history stays private.
+the development history stays private. GitHub did not start the CI jobs at publication (a
+platform-side restriction on the hosting account): re-run the workflow once it can.
 
 ## Health check (≈ 3 minutes)
 ```bash
