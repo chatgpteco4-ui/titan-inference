@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "titan-inference"
+version = "0.1.0"
+description = "Auditable, budget-aware configuration search for LLM inference serving, with a measured workload-transfer warm start."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Muhammad" }]
+keywords = ["llm-inference", "benchmarking", "bayesian-optimization", "goodput", "reproducibility"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Benchmark",
+]
+# The core stays deliberately small: the synthetic demo, state store, metrics,
+# random search, reports and verification need only these two packages.
+dependencies = [
+  "pydantic>=2.6,<3",
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+# Adaptive search (TPE). Requested-but-missing optional optimizers fail loudly.
+tpe = ["optuna>=5.0,<6"]
+# AIPerf load generation/measurement adapter (heavy; AIPerf 0.14.0 requires Python >=3.11,<3.14).
+aiperf = ["aiperf==0.14.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+titan = "titan_inference.cli:main"
+# Unambiguous alias: an unrelated PyPI project ("titan") could also provide a `titan` command.
+titan-inference = "titan_inference.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+titan_inference = ["py.typed", "data/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-ra"
+markers = [
+  "slow: integration tests that spawn processes or run many studies",
+  "live_cpu: requires a task-owned llama.cpp server binary and model (set TITAN_LLAMA_SERVER and TITAN_LLAMA_MODEL)",
+  "aiperf: requires the optional AIPerf extra on PATH (TITAN_AIPERF_BIN)",
+  "gpu: requires a CUDA GPU and a GPU serving stack (never run in the CPU CI workflow)",
+]
+
+[tool.mypy]
+# Default (non-strict) checking of the package; CI runs `mypy` with this configuration.
+python_version = "3.10"
+files = ["src/titan_inference"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+show_error_codes = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "BLE"]
+ignore = [
+  "E501",   # the formatter wraps code; long string/SQL/HTML literals are left intact
+  "S101",   # assert is used deliberately in tests
+  "S603",   # subprocess with argument arrays (no shell) is the intended pattern
+  "S311",   # seeded PRNGs are for experiment design, not cryptography
+  "UP007",  # keep Optional[...] readable for 3.10 users
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]

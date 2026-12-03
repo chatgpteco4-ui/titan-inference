@@ -1,0 +1,123 @@
+# AIPerf cross-check: same server, model and workload schedule as cpu_llamacpp.yaml, but AIPerf 0.14.0 drives
+# the load (fixed-schedule replay). Use with `titan benchmark --set baseline.params...` to measure one configuration.
+schema_version: 1
+study:
+  name: cpu-llamacpp-aiperf-crosscheck
+  seed: 20261203
+  objective: request_goodput
+  direction: maximize
+  description: Measure one configuration with AIPerf 0.14.0 as the load generator
+    (tool cross-check).
+backend:
+  kind: llamacpp
+  server_binary: /home/claude/titan-external/llama.cpp/build/bin/llama-server
+  model_path: /home/claude/titan-external/models/SmolLM2-135M-Instruct-Q8_0.gguf
+  model_alias: smollm2-135m-q8
+  model_source:
+    repository: bartowski/SmolLM2-135M-Instruct-GGUF
+    revision: 09816acd5d99df7be770d85ea30822623dab342c
+    file: SmolLM2-135M-Instruct-Q8_0.gguf
+    sha256: 5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83
+    license: apache-2.0
+    tokenizer_repository: HuggingFaceTB/SmolLM2-135M-Instruct
+    tokenizer_revision: 12fd25f77366fa6b3b4b768ec3050bf629380bac
+  threads: 1
+  server_cpu_affinity:
+  - 1
+  ctx_size_per_slot: 512
+  load_generator:
+    kind: aiperf
+    executable: /home/claude/titan-external/venv-aiperf/bin/aiperf
+    tokenizer: /home/claude/titan-external/models/tokenizer-SmolLM2-135M-Instruct
+    workers_max: 1
+    cpu_affinity:
+    - 0
+  quality_check:
+    enabled: true
+    num_prompts: 4
+    max_tokens: 16
+    min_exact_match_rate: 0.75
+workload:
+  id: cpu-mixed-v1
+  origin: generated_prompts
+  seed: 101
+  num_requests: 48
+  warmup_requests: 3
+  arrival:
+    process: poisson
+    rate_per_s: 1.0
+  mixture:
+  - name: short
+    weight: 0.6
+    prompt_tokens:
+      distribution: uniform
+      low: 32
+      high: 128
+    output_tokens:
+      distribution: uniform
+      low: 16
+      high: 48
+  - name: long
+    weight: 0.4
+    prompt_tokens:
+      distribution: uniform
+      low: 192
+      high: 384
+    output_tokens:
+      distribution: uniform
+      low: 32
+      high: 64
+  force_output_length: true
+search_space:
+  parallel:
+    type: categorical
+    values:
+    - 1
+    - 2
+    - 4
+    - 8
+  ubatch_size:
+    type: categorical
+    values:
+    - 32
+    - 64
+    - 128
+    - 512
+baseline:
+  label: single-slot-default-ubatch
+  params:
+    parallel: 1
+    ubatch_size: 512
+  rationale: one slot (no concurrent decoding) with llama.cpp's default physical batch
+    of 512
+optimizer:
+  kind: random
+  seed: 5
+  initial_design: shared
+  n_initial: 3
+  repeats_per_candidate: 1
+request_slos:
+  ttft_ms:
+    maximum: 2000.0
+  end_to_end_ms:
+    maximum: 8000.0
+constraints:
+  p95_ttft_ms:
+    maximum: 2000.0
+  issued_request_attainment:
+    minimum: 0.9
+budget:
+  max_trial_attempts: 14
+  max_active_study_seconds: 3000
+  max_consecutive_failures: 3
+  confirmation_attempts_reserved: 4
+timeouts:
+  startup_seconds: 60
+  request_seconds: 30
+  trial_seconds: 300
+measurement:
+  cache_policy: fresh_server_per_attempt
+  retain_chunk_timestamps: true
+  max_client_lag_ms: 50
+artifacts:
+  output_directory: runs/cpu-aiperf-crosscheck

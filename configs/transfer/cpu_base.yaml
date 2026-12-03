@@ -1,0 +1,42 @@
+# Base study for the MEASURED CPU transfer study (llama.cpp on the 2-vCPU build container).
+# The harness replaces the workload per task and runs exhaustive grids (2 repetitions each).
+schema_version: 1
+study: {name: cpu-transfer-base, seed: 1, objective: request_goodput, direction: maximize}
+backend:
+  kind: llamacpp
+  server_binary: /home/claude/titan-external/llama.cpp/build/bin/llama-server
+  model_path: /home/claude/titan-external/models/SmolLM2-135M-Instruct-Q8_0.gguf
+  model_alias: smollm2-135m-q8
+  model_source:
+    repository: bartowski/SmolLM2-135M-Instruct-GGUF
+    revision: 09816acd5d99df7be770d85ea30822623dab342c
+    file: SmolLM2-135M-Instruct-Q8_0.gguf
+    sha256: 5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83
+    license: apache-2.0
+  threads: 1
+  server_cpu_affinity: [1]
+  ctx_size_per_slot: 512
+  load_generator: {kind: native, cpu_affinity: [0]}
+  quality_check: {enabled: true, num_prompts: 4, max_tokens: 16, min_exact_match_rate: 0.75}
+workload:   # replaced per task
+  id: placeholder
+  origin: generated_prompts
+  seed: 1
+  num_requests: 10
+  arrival: {process: poisson, rate_per_s: 1.0}
+  prompt_tokens: {distribution: fixed, value: 64}
+  output_tokens: {distribution: fixed, value: 16}
+search_space:
+  parallel: {type: categorical, values: [1, 2, 4, 8]}
+  ubatch_size: {type: categorical, values: [32, 64, 128, 512]}
+optimizer: {kind: random, seed: 1, n_initial: 2}
+request_slos:
+  ttft_ms: {maximum: 2000.0}
+  end_to_end_ms: {maximum: 8000.0}
+constraints:
+  p95_ttft_ms: {maximum: 2000.0}
+  issued_request_attainment: {minimum: 0.9}
+budget: {max_trial_attempts: 40, max_active_study_seconds: 7200, max_consecutive_failures: 40}
+timeouts: {startup_seconds: 60, request_seconds: 30, trial_seconds: 240}
+measurement: {cache_policy: fresh_server_per_attempt, retain_chunk_timestamps: false, max_client_lag_ms: 50}
+artifacts: {output_directory: runs/unused}

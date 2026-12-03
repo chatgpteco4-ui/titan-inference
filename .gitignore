@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv*/
+.coverage
+htmlcov/
+
+# TITAN run outputs and local caches (evidence lives in run directories, not source control)
+runs/
+!runs/.gitkeep
+*.sqlite-journal
+.titan-cache/
+
+# Model weights, tool builds and large binaries never enter source control
+*.gguf
+*.safetensors
+*.bin
+third_party/
+
+# Local secrets
+.env
+*.pem
+*.key

@@ -1,0 +1,42 @@
+# Resume here
+
+Nothing is running. All studies are complete and verified (docs/evidence.md), including the D17
+replication (not replicated, § E7). v0.1.0 is published from a squashed history at
+https://github.com/chatgpteco4-ui/titan-inference (see docs/release/GITHUB_RELEASE_CHECKLIST.md);
+the development history stays private.
+
+## Health check (≈ 3 minutes)
+```bash
+cd titan-inference
+python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[tpe,dev]"
+python -m pytest -q                       # expect 145 passed
+ruff check src tests scripts && ruff format --check src tests scripts
+titan demo --output /tmp/health && titan verify --run /tmp/health
+```
+
+## Re-checking the evidence (from the evidence archive, unpacked next to the repository)
+```bash
+titan verify --run runs/cpu-llamacpp-g1          # G1: 11/11
+titan verify --run runs/cpu-aiperf-crosscheck
+python scripts/transfer_extra_comparisons.py runs/transfer-cpu   # D14 comparisons + sensitivity
+cat runs/transfer-cpu-confirm/confirmation_results.json            # E6
+cat runs/g1-replication/replication_results.json                    # E7 (D17)
+python -I scripts/independent_recompute.py --runs runs              # exit 0 = all equal
+```
+Live studies reference `/home/claude/titan-external/...` (engine binary, model); recreate them with
+`scripts/fetch_cpu_lane_assets.sh` and point `TITAN_ALLOWED_ROOTS` at that directory before resuming
+or re-running anything live. Completed studies are read, not resumed, by the transfer harness.
+
+## Next action (highest value)
+A human code review (audit O-1). Then a capacity objective — the highest rate each configuration
+sustains within an attainment target — with rate-controlled or longer cohorts, so that verdicts
+replicate across samples (the fixed-load objective cannot rank feasible configurations, and G1 did
+not replicate). Then run docs/gpu_runbook.md § 2 on one authorised GPU: `titan doctor --json` → vLLM smoke `titan benchmark`
+→ `titan optimize` → the native baseline (`vllm bench sweep serve` on the same grid), compared under
+TITAN's metric definitions. Then grow the transfer study (≥ 8 workloads, longer or rate-controlled
+cohorts, several samples per workload) — see docs/technical_report.md § 12.
+
+## Hazards
+- Keep study directories on a local POSIX filesystem (not OneDrive/Dropbox).
+- One live experiment per machine; the host lock only coordinates TITAN processes.
+- `--accept-source-change` only when the change cannot alter measurement semantics.

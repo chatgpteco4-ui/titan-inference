@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Fake ``vllm`` CLI for launcher protocol tests (synthetic test double; no GPU, no model)."""
+
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+if sys.argv[1:2] == ["--version"]:
+    print("0.0.0-mock")
+    sys.exit(0)
+if sys.argv[1:2] == ["serve"] and any(a.startswith("--help") for a in sys.argv):
+    print("--max-num-seqs --max-num-batched-tokens --enable-chunked-prefill --enable-prefix-caching "
+          "--kv-cache-dtype --quantization --max-model-len --dtype --gpu-memory-utilization --served-model-name")
+    sys.exit(0)
+p = argparse.ArgumentParser()
+p.add_argument("cmd")
+p.add_argument("model")
+p.add_argument("--host")
+p.add_argument("--port", type=int)
+p.add_argument("--served-model-name")
+p.add_argument("--dtype")
+p.add_argument("--gpu-memory-utilization")
+p.add_argument("--max-model-len", type=int)
+p.add_argument("--max-num-seqs", type=int, default=256)
+p.add_argument("--max-num-batched-tokens", type=int, default=8192)
+p.add_argument("--enable-chunked-prefill", action=argparse.BooleanOptionalAction)
+p.add_argument("--enable-prefix-caching", action=argparse.BooleanOptionalAction)
+a = p.parse_args()
+applied = a.max_num_seqs if os.environ.get("FAKE_VLLM_IGNORE_SEQS") != "1" else 7
+print(f"Initializing engine with config: model={a.model}, max_num_seqs={applied}, "
+      f"max_num_batched_tokens={a.max_num_batched_tokens}", flush=True)
+from mock_openai import serve  # noqa: E402
+
+serve(a.port, min(applied, 8), a.max_model_len)

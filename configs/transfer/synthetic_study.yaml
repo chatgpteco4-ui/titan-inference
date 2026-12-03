@@ -1,0 +1,39 @@
+# Synthetic harness validation of the grouped-holdout transfer protocol.
+# Every grid is SIMULATED; the result validates software behaviour only (gate G2 is NOT claimed).
+schema_version: 1
+name: synthetic-transfer-validation
+description: >-
+  Leave-one-task-out comparison of random search, cold-start TPE and nearest-workload warm
+  starts over five simulated workloads that differ in prompt/output length and offered load.
+base_config: configs/transfer/synthetic_base.yaml
+grid: {repeats: 2, generate: true}
+tasks:
+  - task_id: chat-short
+    workload: {id: chat-short, origin: synthetic_test_fixture, seed: 11, num_requests: 120,
+               arrival: {process: poisson, rate_per_s: 6.0},
+               prompt_tokens: {distribution: uniform, low: 32, high: 160},
+               output_tokens: {distribution: uniform, low: 16, high: 48}}
+  - task_id: chat-medium
+    workload: {id: chat-medium, origin: synthetic_test_fixture, seed: 12, num_requests: 120,
+               arrival: {process: poisson, rate_per_s: 5.0},
+               prompt_tokens: {distribution: uniform, low: 96, high: 320},
+               output_tokens: {distribution: uniform, low: 24, high: 64}}
+  - task_id: rag-long
+    workload: {id: rag-long, origin: synthetic_test_fixture, seed: 13, num_requests: 120,
+               arrival: {process: poisson, rate_per_s: 3.0},
+               prompt_tokens: {distribution: uniform, low: 640, high: 1024},
+               output_tokens: {distribution: uniform, low: 32, high: 96}}
+  - task_id: rag-medium
+    workload: {id: rag-medium, origin: synthetic_test_fixture, seed: 14, num_requests: 120,
+               arrival: {process: poisson, rate_per_s: 3.5},
+               prompt_tokens: {distribution: uniform, low: 448, high: 768},
+               output_tokens: {distribution: uniform, low: 32, high: 80}}
+  - task_id: gen-long
+    workload: {id: gen-long, origin: synthetic_test_fixture, seed: 15, num_requests: 120,
+               arrival: {process: poisson, rate_per_s: 2.5},
+               prompt_tokens: {distribution: uniform, low: 32, high: 128},
+               output_tokens: {distribution: uniform, low: 160, high: 320}}
+methods: [random, tpe, transfer_nearest, transfer_random_sources, transfer_nearest_guarded]
+campaign: {seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], max_trial_attempts: 8, n_initial: 3}
+transfer: {k_sources: 1, configs_per_source: 3, n_warm_start: 2, ood_quantile: 0.95}
+target: {fraction_of_reference: 0.97}

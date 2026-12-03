@@ -1,0 +1,39 @@
+# MEASURED CPU transfer study: exhaustive llama.cpp grids for four workloads, then replayed campaigns.
+# Grids are real measurements (measured_local_cpu) on one 2-vCPU container with a 135M model;
+# campaigns replay them (replayed_measured). Scope: this task family, model and hardware only.
+schema_version: 1
+name: cpu-llamacpp-transfer
+description: >-
+  Leave-one-workload-out comparison of random search, cold-start TPE and nearest-workload warm
+  starts, scored against exhaustively measured llama.cpp grids (16 configurations x 2 repetitions).
+base_config: configs/transfer/cpu_base.yaml
+grid: {repeats: 2, generate: true}
+allow_live_grid_generation: true
+tasks:
+  - task_id: chat-short
+    workload: {id: cpu-chat-short, origin: generated_prompts, seed: 201, num_requests: 36, warmup_requests: 2,
+               arrival: {process: poisson, rate_per_s: 1.4},
+               prompt_tokens: {distribution: uniform, low: 24, high: 96},
+               output_tokens: {distribution: uniform, low: 16, high: 40}}
+  - task_id: rag-long
+    workload: {id: cpu-rag-long, origin: generated_prompts, seed: 202, num_requests: 20, warmup_requests: 2,
+               arrival: {process: poisson, rate_per_s: 0.7},
+               prompt_tokens: {distribution: uniform, low: 256, high: 448},
+               output_tokens: {distribution: uniform, low: 12, high: 24}}
+  - task_id: gen-long
+    workload: {id: cpu-gen-long, origin: generated_prompts, seed: 203, num_requests: 18, warmup_requests: 2,
+               arrival: {process: poisson, rate_per_s: 0.6},
+               prompt_tokens: {distribution: uniform, low: 24, high: 64},
+               output_tokens: {distribution: uniform, low: 64, high: 112}}
+  - task_id: mixed
+    workload: {id: cpu-mixed-t, origin: generated_prompts, seed: 204, num_requests: 28, warmup_requests: 2,
+               arrival: {process: poisson, rate_per_s: 1.0},
+               mixture: [{name: short, weight: 0.6, prompt_tokens: {distribution: uniform, low: 32, high: 128},
+                          output_tokens: {distribution: uniform, low: 16, high: 48}},
+                         {name: long, weight: 0.4, prompt_tokens: {distribution: uniform, low: 192, high: 384},
+                          output_tokens: {distribution: uniform, low: 32, high: 64}}]}
+methods: [random, tpe, transfer_nearest, transfer_random_sources, transfer_nearest_guarded]
+campaign: {seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+           max_trial_attempts: 6, n_initial: 2}
+transfer: {k_sources: 1, configs_per_source: 2, n_warm_start: 2, ood_quantile: 0.95}
+target: {fraction_of_reference: 0.95}

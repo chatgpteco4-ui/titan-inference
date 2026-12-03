@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "project": "titan-inference",
+  "project_path": "/home/claude/titan-inference-lab",
+  "external_tools_path": "/home/claude/titan-external",
+  "updated_utc": "2026-12-03T15:30:00Z",
+  "phase": "v0.1.0 published as alpha research software (squashed history)",
+  "execution_lane": "A (CPU-only container) + task-owned llama.cpp CPU server (measured_local_cpu); GPU lane implemented, executed only against a fake CLI",
+  "highest_verified_gate": "G1 in CPU scope on its own samples, NOT replicated on fresh samples (D17: 2 of 4); G2 in CPU scope as a preliminary, negative result (no advantage over a zero-history guess); see ACCEPTANCE.md",
+  "last_verified_commit": "ac49ff3 (last code commit): 145 tests pass on CPython 3.10.20, 3.11.15, 3.12.13 and 3.13.18; coverage 90 %; ruff 0.17.6 and mypy 2.4.1 clean; 677/677 shipped studies pass titan verify; independent recomputation max relative difference 0.0 over 36 values",
+  "last_verified_source_hash": "see `python -c 'from titan_inference.provenance import source_tree_hash; print(source_tree_hash())'`",
+  "active_study": null,
+  "owned_processes": [],
+  "blockers": [
+    {
+      "category": "environment",
+      "item": "no GPU visible to the container; X01-X03 blocked; vLLM lane unexecuted"
+    },
+    {
+      "category": "methodology",
+      "item": "fixed-load objective cannot rank feasible configurations; small Poisson cohorts make verdicts sample-dependent (D17); transfer study lacks zero-history arms"
+    }
+  ],
+  "next_action": "Human review (O-1); capacity objective with rate-controlled or longer cohorts; then the GPU runbook with a vllm bench sweep baseline (O-2); a transfer study with zero-history arms and >= 8 workloads.",
+  "tasks": [
+    {
+      "id": 1,
+      "name": "inventory",
+      "status": "verified"
+    },
+    {
+      "id": 2,
+      "name": "related work",
+      "status": "verified"
+    },
+    {
+      "id": 3,
+      "name": "core package",
+      "status": "verified"
+    },
+    {
+      "id": 4,
+      "name": "G0 verification",
+      "status": "verified"
+    },
+    {
+      "id": 5,
+      "name": "TPE",
+      "status": "verified"
+    },
+    {
+      "id": 6,
+      "name": "CPU measured lane (llama.cpp + AIPerf)",
+      "status": "verified"
+    },
+    {
+      "id": 7,
+      "name": "transfer method + harness + live confirmation",
+      "status": "verified"
+    },
+    {
+      "id": 8,
+      "name": "documentation",
+      "status": "verified"
+    },
+    {
+      "id": 9,
+      "name": "packaging + CI",
+      "status": "verified (CI workflow not executed on GitHub)"
+    },
+    {
+      "id": 10,
+      "name": "independent review + handoff",
+      "status": "verified"
+    },
+    {
+      "id": 11,
+      "name": "final engineering, security and documentation audit; release preparation",
+      "status": "verified (publication not authorised)"
+    }
+  ]
+}

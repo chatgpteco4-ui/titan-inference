@@ -1,0 +1,90 @@
+# TITAN synthetic software demonstration.
+#
+# EVERYTHING THIS CONFIG MEASURES IS SIMULATED. The synthetic backend is a seeded
+# discrete-event model of a continuous-batching server; it exists to exercise the
+# real study engine (budgets, failures, feasibility, recovery, reports). It is not
+# evidence about any inference engine. The numerical values below are demonstration
+# settings, not recommended production SLOs.
+schema_version: 1
+
+study:
+  name: demo-budgeted-search
+  seed: 20261203
+  objective: request_goodput
+  direction: maximize
+  description: >-
+    Synthetic demonstration of budgeted, constrained configuration search over a
+    simulated continuous-batching surface with a capacity cliff, a latency/throughput
+    trade-off and a deterministic start-up failure region.
+
+backend:
+  kind: synthetic
+  scenario: constrained-serving-surface-v1
+  noise_sigma: 0.05
+  request_error_rate: 0.002
+  transient_startup_failure_rate: 0.08
+  kv_capacity_tokens: 16384
+
+workload:
+  id: demo-short-mixed-v1
+  origin: synthetic_test_fixture
+  seed: 41
+  num_requests: 240
+  arrival:
+    process: poisson
+    rate_per_s: 4.0
+  mixture:
+    - name: short
+      weight: 0.6
+      prompt_tokens: {distribution: uniform, low: 64, high: 256}
+      output_tokens: {distribution: uniform, low: 16, high: 64}
+    - name: long
+      weight: 0.4
+      prompt_tokens: {distribution: uniform, low: 512, high: 1024}
+      output_tokens: {distribution: uniform, low: 64, high: 160}
+
+search_space:
+  batch_cap:
+    type: categorical
+    values: [1, 2, 4, 6, 8, 12, 16]
+    description: maximum concurrently active sequences
+  scheduler_window:
+    type: integer
+    low: 1
+    high: 8
+    description: admit new sequences every N engine iterations
+
+baseline:
+  label: admit-every-iteration
+  params: {batch_cap: 4, scheduler_window: 1}
+  rationale: a conservative default that admits work on every iteration
+
+optimizer:
+  kind: random
+  seed: 17
+  initial_design: shared
+  n_initial: 4
+  repeats_per_candidate: 2
+
+request_slos:          # per-request goodput rule (inclusive bounds)
+  ttft_ms: {maximum: 500.0}
+  end_to_end_ms: {maximum: 5000.0}
+
+constraints:           # aggregate feasibility on pooled repetitions
+  p95_ttft_ms: {maximum: 500.0}          # failure-censored: failures count as +inf
+  issued_request_attainment: {minimum: 0.95}
+
+budget:
+  max_trial_attempts: 24
+  max_active_study_seconds: 300
+  max_consecutive_failures: 4
+  confirmation_attempts_reserved: 4
+
+timeouts:
+  startup_seconds: 30
+  request_seconds: 15
+  trial_seconds: 60
+
+artifacts:
+  output_directory: runs/demo
+  retain_request_records: true

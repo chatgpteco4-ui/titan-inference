@@ -1,0 +1,106 @@
+# CPU-only CI for titan-inference: no GPU, no model downloads, no network services beyond PyPI.
+# Actions are pinned by commit SHA; Dependabot proposes updates.
+# Every step was also run locally in the build container on CPython 3.10–3.13 before publication
+# (docs/release/FINAL_ENGINEERING_AUDIT.md § 10.3).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "ruff==0.17.6"  # pinned: the version in requirements/lock-tpe-dev-py313-linux.txt
+      - run: ruff check src tests scripts
+      - run: ruff format --check src tests scripts
+
+  typecheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "mypy==2.4.1" "types-PyYAML==6.0.12.20261122" ".[tpe]"
+      - run: mypy   # configuration in pyproject.toml
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (core + TPE + dev extras)
+        run: python -m pip install ".[tpe,dev]"
+      - name: Unit and integration tests (live paths use mock servers and fake CLIs)
+        env:
+          TITAN_HOST_LOCK: ${{ runner.temp }}/titan-host.lock
+        run: python -m pytest -q
+      - name: Independent recomputation script parses (no evidence in CI, so syntax/import only)
+        run: python -I -c "import ast,sys; ast.parse(open('scripts/independent_recompute.py').read())"
+
+  quickstart:
+    # The README quickstart, outside the checkout, with only the core dependencies.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install .
+      - name: Demo, verify and interrupt/resume from an empty directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/qs" && cd "$RUNNER_TEMP/qs"
+          titan doctor --json > doctor.json
+          titan demo --output runs/demo
+          titan verify --run runs/demo
+          set +e
+          timeout --preserve-status -s INT 5 titan optimize --config "$GITHUB_WORKSPACE/configs/demo.yaml" \
+            --output runs/s1 --set backend.simulated_wall_seconds_per_attempt=1
+          code=$?
+          set -e
+          test "$code" -eq 130
+          titan resume --run runs/s1
+          titan verify --run runs/s1
+      - name: Requesting TPE without Optuna fails loudly (exit 5)
+        run: |
+          cd "$RUNNER_TEMP/qs"
+          set +e; titan optimize --config "$GITHUB_WORKSPACE/configs/demo.yaml" --output runs/tpe --set optimizer.kind=tpe; code=$?; set -e
+          test "$code" -eq 5
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - name: The wheel carries the packaged demo configuration
+        run: python -m zipfile -l dist/*.whl | grep -q "titan_inference/data/demo.yaml"
+      - name: Both console commands are declared (titan and titan-inference)
+        run: >-
+          python -c "import glob, zipfile; z = zipfile.ZipFile(glob.glob('dist/*.whl')[0]);
+          t = z.read([n for n in z.namelist() if n.endswith('entry_points.txt')][0]).decode();
+          assert 'titan = ' in t and 'titan-inference = ' in t, t"

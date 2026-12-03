@@ -1,0 +1,82 @@
+# TEMPLATE — incomplete until you configure it for your machine (TITAN rejects it as-is).
+#
+# A first single-GPU study with a task-owned vLLM server on loopback. Model, precision and
+# numerics are held fixed; only scheduler settings that the installed vLLM exposes are
+# searched. Before use:
+#   1. install vLLM in a GPU environment and run `titan doctor` there;
+#   2. set backend.model / backend.model_source to a model you are licensed to use;
+#   3. replace the baseline with your installed vLLM version's defaults (`vllm serve --help`);
+#   4. set template_incomplete: false and run `titan validate-config` on it.
+# See docs/gpu_runbook.md for the full protocol (warm-up, cache policy, confirmation).
+schema_version: 1
+
+study:
+  name: gpu-smoke
+  seed: 20261203
+  objective: request_goodput
+  direction: maximize
+
+backend:
+  kind: vllm
+  executable: vllm
+  model: CONFIGURE-ME/model-id-or-local-path
+  model_source:
+    repository: CONFIGURE-ME/model-id
+    revision: CONFIGURE-ME-commit-sha
+    license: CONFIGURE-ME
+  dtype: auto
+  gpu_memory_utilization: 0.85
+  max_model_len: 4096
+  template_incomplete: true
+
+workload:
+  id: gpu-smoke-fixed-v1
+  origin: generated_prompts
+  seed: 7
+  num_requests: 400
+  warmup_requests: 20
+  arrival: {process: poisson, rate_per_s: 4.0}
+  prompt_tokens: {distribution: uniform, low: 256, high: 1024}
+  output_tokens: {distribution: uniform, low: 64, high: 256}
+  force_output_length: true
+
+search_space:
+  max_num_seqs: {type: categorical, values: [16, 32, 64, 128, 256]}
+  max_num_batched_tokens: {type: categorical, values: [2048, 4096, 8192, 16384]}
+
+baseline:
+  label: installed-vllm-defaults
+  params: {max_num_seqs: 256, max_num_batched_tokens: 8192}
+  rationale: replace with the defaults printed by your installed vLLM version
+
+optimizer:
+  kind: tpe
+  seed: 11
+  initial_design: shared
+  n_initial: 4
+  repeats_per_candidate: 2
+
+request_slos:
+  ttft_ms: {maximum: 1000.0}
+  tpot_ms: {maximum: 50.0}
+
+constraints:
+  p95_ttft_ms: {maximum: 1000.0}
+  issued_request_attainment: {minimum: 0.95}
+
+budget:
+  max_trial_attempts: 30
+  max_active_study_seconds: 7200
+  max_consecutive_failures: 4
+  confirmation_attempts_reserved: 4
+
+timeouts:
+  startup_seconds: 600
+  request_seconds: 120
+  trial_seconds: 1200
+
+measurement:
+  cache_policy: fresh_server_per_attempt
+
+artifacts:
+  output_directory: runs/gpu-smoke
