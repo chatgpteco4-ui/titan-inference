@@ -7,13 +7,14 @@ the development history stays private. GitHub did not start the CI jobs at publi
 platform-side restriction on the hosting account): re-run the workflow once it can. The `v0.1.0`
 tag (on `48be9ef`) and the GitHub release with its six assets were published on 2026-12-03, made the
 full (latest) release the same day, and checked from anonymous downloads; see
-docs/release/GITHUB_RELEASE_CHECKLIST.md § 6 and the roadmap in docs/ROADMAP.md.
+docs/release/GITHUB_RELEASE_CHECKLIST.md § 6 and the roadmap in docs/ROADMAP.md. `main` (0.2.0.dev0)
+carries the fixes from the post-release review (CHANGELOG, *Unreleased*); the tag is unchanged.
 
 ## Health check (≈ 3 minutes)
 ```bash
 cd titan-inference
 python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[tpe,dev]"
-python -m pytest -q                       # expect 145 passed
+python -m pytest -q                       # expect 151 passed on main (145 at the v0.1.0 tag)
 ruff check src tests scripts && ruff format --check src tests scripts
 titan demo --output runs/health && titan verify --run runs/health   # outputs must stay under the working directory
 ```
@@ -32,7 +33,9 @@ Live studies reference `/home/claude/titan-external/...` (engine binary, model);
 or re-running anything live. Completed studies are read, not resumed, by the transfer harness.
 
 ## Next action (highest value)
-A human code review (audit O-1). Then a capacity objective — the highest rate each configuration
+Follow docs/ROADMAP.md: P0 (CI on GitHub once the hosting account can run jobs), P1 (capacity
+objective), P2 (first pre-registered GPU study). A human code review (audit O-1) remains open.
+Background from the build log: a capacity objective — the highest rate each configuration
 sustains within an attainment target — with rate-controlled or longer cohorts, so that verdicts
 replicate across samples (the fixed-load objective cannot rank feasible configurations, and G1 did
 not replicate). Then run docs/gpu_runbook.md § 2 on one authorised GPU: `titan doctor --json` → vLLM smoke `titan benchmark`
