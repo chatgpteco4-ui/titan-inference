@@ -93,3 +93,8 @@
     reframed (feasibility search; no zero-history control; pseudo-replication; weak baseline); D14
     erratum. Published from a squashed history.
 
+21. **Release** (2026-12-03, 16:24 UTC): tag `v0.1.0` on `48be9ef` and a GitHub pre-release with six
+    assets, created in the owner's signed-in web session with the owner's authorisation (the build
+    session's git proxy refuses tag pushes); assets re-checked from anonymous downloads
+    (docs/release/GITHUB_RELEASE_CHECKLIST.md § 6); repository topics and social preview image set;
+    pinned on the owner's profile. CI still has not run on GitHub.

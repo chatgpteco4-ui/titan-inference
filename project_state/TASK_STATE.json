@@ -23,10 +23,6 @@
     {
       "category": "platform",
       "item": "GitHub did not start the Actions jobs at publication (platform-side restriction on the hosting account); CI has not yet run on GitHub's runners"
-    },
-    {
-      "category": "authorization",
-      "item": "the v0.1.0 tag and GitHub release are left to the owner: the build session's git proxy refused the tag push (HTTP 403)"
     }
   ],
   "next_action": "Human review (O-1); capacity objective with rate-controlled or longer cohorts; then the GPU runbook with a vllm bench sweep baseline (O-2); a transfer study with zero-history arms and >= 8 workloads.",
