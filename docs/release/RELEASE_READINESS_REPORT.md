@@ -5,7 +5,7 @@ project (see the independence disclosure in the [engineering audit](FINAL_ENGINE
 
 ## Decision
 
-**Released as a public alpha (research software). Not ready for production use. No GPU or CUDA
+**Published as a public alpha (research software). Not ready for production use. No GPU or CUDA
 claim of any kind is supported. The software is sound within its tested scope; its experimental
 conclusions are weaker than the release candidate stated, and the README says so.**
 

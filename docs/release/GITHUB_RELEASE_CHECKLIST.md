@@ -61,9 +61,12 @@ that documents pre-declarations D14, D16 and D17).
 
 ## 6. Tag and release
 
-- [x] Tagged `v0.1.0` and published the GitHub release as a pre-release (alpha) with the source
-      and evidence archives, the wheel, the sdist and `SHA256SUMS`. Because GitHub could not run CI,
-      the release notes state that it rests on the local verification instead of a green run.
+- [ ] **Pending (owner).** The build session could not push the `v0.1.0` tag: its git proxy refused
+      the tag push (HTTP 403), and the session did not work around that restriction. The owner
+      publishes the release: tag `v0.1.0` on the latest `main` commit, mark it as a pre-release
+      (alpha), and attach the source and evidence archives, the wheel, the sdist and `SHA256SUMS`
+      built from that commit. Because GitHub could not run CI, the release notes must say that the
+      release rests on the local verification (engineering audit § 10.3), not on a green run.
 
 ## 7. PyPI (separate decision; not done)
 
